@@ -1,0 +1,47 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'com.ssafy'
+version = '1.0-SNAPSHOT'
+
+application {
+    mainClass = 'com.ssafy.Main'
+    applicationDefaultJvmArgs = [
+            "--add-exports=java.base/sun.nio.ch=ALL-UNNAMED"
+    ]
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    sparkVersion = '3.5.6'
+    //Spark 라이브러리가 어떤 Scala 버전으로 빌드되었는지를 맞추기 위한 접미사
+    scalaBin = '2.12'
+}
+
+dependencies {
+    //Spark 코어 라이브러리 (spark-core, spark-sql)를 프로젝트에 추가.
+    implementation("org.apache.spark:spark-sql_${scalaBin}:$sparkVersion")
+    //PostgreSQL JDBC 드라이버.
+    implementation("org.postgresql:postgresql:42.7.3")
+    //덤프(XML) 파싱을 위한 Spark용 XML 파서.
+    implementation("com.databricks:spark-xml_${scalaBin}:0.18.0")
+    testImplementation platform('org.junit:junit-bom:5.10.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaExec).configureEach {
+    // JDK 17 strong encapsulation으로 JDK 내부 패키지가 닫혀 있음.
+    // spark-xml이 java.io.InputStreamReader / sun.nio.cs.StreamDecoder 내부 필드에
+    // 리플렉션( private 필드나 메서드에도 접근할 수 있음 ) 접근하므로, 실행 JVM에 해당 패키지를 "열어"줘야 함.
+    jvmArgs '--add-opens=java.base/java.io=ALL-UNNAMED'
+    jvmArgs '--add-opens=java.base/sun.nio.cs=ALL-UNNAMED'   //
+}
