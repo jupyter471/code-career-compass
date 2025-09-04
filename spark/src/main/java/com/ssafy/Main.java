@@ -2,26 +2,36 @@ package com.ssafy;
 
 import com.ssafy.spark.SparkReader;
 import org.apache.spark.sql.SparkSession;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.PropertySource;
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+@Configuration
+@ComponentScan(basePackages = "com.ssafy")
+@PropertySource("classpath:application.properties")
 public class Main {
+
     public static void main(String[] args) {
-        SparkSession spark = SparkSession.builder()
-                .appName("Spark XML Reader")
-                .master("local[*]")
-                // Spark 드라이버/실행기 JVM에도 동일한 오픈 옵션을 전달 (--add option)
-                .config("spark.driver.extraJavaOptions",
-                        "--add-opens=java.base/java.io=ALL-UNNAMED " +
-                                "--add-opens=java.base/sun.nio.cs=ALL-UNNAMED")
-                .config("spark.executor.extraJavaOptions",
-                        "--add-opens=java.base/java.io=ALL-UNNAMED " +
-                                "--add-opens=java.base/sun.nio.cs=ALL-UNNAMED")
-                .getOrCreate();
+        try (AnnotationConfigApplicationContext ctx =
+                     new AnnotationConfigApplicationContext(Main.class)) {
 
-        SparkReader.read(spark);
+            SparkReader sparkReader = ctx.getBean(SparkReader.class);
 
-        spark.stop();
+            SparkSession spark = SparkSession.builder()
+                    .appName("Spark XML Reader")
+                    .master("local[*]")
+                    .config("spark.driver.extraJavaOptions",
+                            "--add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED")
+                    .config("spark.executor.extraJavaOptions",
+                            "--add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED")
+                    .getOrCreate();
 
+            try {
+                sparkReader.read(spark);
+            } finally {
+                spark.stop();
+            }
+        }
     }
 }

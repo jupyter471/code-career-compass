@@ -24,6 +24,9 @@ ext {
 }
 
 dependencies {
+    compileOnly 'org.projectlombok:lombok:1.18.34'
+    annotationProcessor 'org.projectlombok:lombok:1.18.34'
+    implementation 'org.springframework:spring-context:6.1.10'
     //Spark 코어 라이브러리 (spark-core, spark-sql)를 프로젝트에 추가.
     implementation("org.apache.spark:spark-sql_${scalaBin}:$sparkVersion")
     //PostgreSQL JDBC 드라이버.
