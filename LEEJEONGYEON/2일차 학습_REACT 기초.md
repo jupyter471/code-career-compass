@@ -1,10 +1,10 @@
-# React + TypeScript 학습 정리
+# React + JavaScript 학습 정리
 
 ## 1. React 기본 철학
 - **Vue**: 프레임워크 (라우터/스토어 내장)
 - **React**: 라이브러리 (UI 중심, 라우터/스토어는 별도)
 
-👉 React는 자유도가 높고, TypeScript 덕분에 컴포넌트 간 데이터 타입을 엄격히 관리 가능.
+👉 React는 자유도가 높고, JavaScript 덕분에 컴포넌트 간 데이터 타입을 엄격히 관리 가능.
 
 ---
 
