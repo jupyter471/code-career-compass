@@ -8,15 +8,17 @@
 
 ---
 
-## 2. JSX & TSX
-- **Vue**: `<template>` + `{{ }}`
-- **React**: JSX (JS + XML), `.tsx` 파일에서 사용
+## 2. JSX 문법
+- Vue: HTML 템플릿 안에 {{}}로 데이터 바인딩.
+- React: JSX라는 JavaScript 확장 문법을 씀 → HTML과 JS가 한 파일에 섞여있음.
 
-```tsx
+// React
 function App() {
-  const name: string = "Jenny";
+  const name = "Jenny";
   return <h1>Hello, {name}!</h1>;
 }
+
+👉 Vue의 <template> + <script>를 합쳐놓은 느낌.
 ```
 
 ---
@@ -257,8 +259,4 @@ export function DarkModeToggle() {
 
 ---
 
-# ✅ 요약
-1. React는 JS 라이브러리지만, 실무에서는 TS와 함께 쓰는 게 일반적.
-2. Vue와 React의 개념을 매핑하면 빠르게 적응 가능.
-3. 스타일링은 Bootstrap도 가능하지만, 최근엔 Tailwind + shadcn/ui 조합이 인기.
-4. TS를 활용하면 컴포넌트 안전성이 올라가고, 대규모 프로젝트에 유리.
+
