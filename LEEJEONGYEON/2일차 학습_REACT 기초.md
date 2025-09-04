@@ -12,6 +12,7 @@
 - Vue: HTML 템플릿 안에 {{}}로 데이터 바인딩.
 - React: JSX라는 JavaScript 확장 문법을 씀 → HTML과 JS가 한 파일에 섞여있음.
 
+```
 // React
 function App() {
   const name = "Jenny";
