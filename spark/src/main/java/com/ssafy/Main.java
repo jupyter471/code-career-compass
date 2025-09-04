@@ -1,5 +1,6 @@
 package com.ssafy;
 
+import com.ssafy.read.XmlReader;
 import com.ssafy.tag.TagSpark;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.ComponentScan;
@@ -15,9 +16,9 @@ public class Main {
         try (AnnotationConfigApplicationContext ctx =
                      new AnnotationConfigApplicationContext(Main.class)) {
             //태크 실행
-                TagSpark spark =ctx.getBean(TagSpark.class);
+                XmlReader reader =ctx.getBean(XmlReader.class);
             try {
-                spark.read();
+                reader.postRead();
             } finally {
             }
         }

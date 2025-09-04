@@ -6,11 +6,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
-public class AbstractSparkIO {
 
-    @Value("${spark.xml.path}")
-    protected String xmlPath;
+public class AbstractDBConfig {
 
     @Value("${spring.datasource.url}")
     protected String dbUrl;
@@ -21,6 +18,6 @@ public class AbstractSparkIO {
     @Value("${spring.datasource.password}")
     protected String dbPassword;
 
-    protected final SparkSession spark;
+
 
 }
