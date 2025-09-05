@@ -32,7 +32,11 @@ public class Main {
                 tagSpark.tagDateDBSave();
                  */
 
+                //Post
                 postSpark.postDBSave();
+                //Answer
+                postSpark.answerDBSave();
+
 
             } catch (Exception e){
                 log.error("error : "+e);
