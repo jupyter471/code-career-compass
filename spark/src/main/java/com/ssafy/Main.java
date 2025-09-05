@@ -1,7 +1,7 @@
 package com.ssafy;
 
-import com.ssafy.spark.SparkReader;
-import org.apache.spark.sql.SparkSession;
+import com.ssafy.read.XmlReader;
+import com.ssafy.tag.TagSpark;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
@@ -15,22 +15,15 @@ public class Main {
     public static void main(String[] args) {
         try (AnnotationConfigApplicationContext ctx =
                      new AnnotationConfigApplicationContext(Main.class)) {
-
-            SparkReader sparkReader = ctx.getBean(SparkReader.class);
-
-            SparkSession spark = SparkSession.builder()
-                    .appName("Spark XML Reader")
-                    .master("local[*]")
-                    .config("spark.driver.extraJavaOptions",
-                            "--add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED")
-                    .config("spark.executor.extraJavaOptions",
-                            "--add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED")
-                    .getOrCreate();
-
+            //태크 실행
+                XmlReader reader =ctx.getBean(XmlReader.class);
+            TagSpark tagSpark =ctx.getBean(TagSpark.class);
             try {
-                sparkReader.read(spark);
+                reader.tagRead();
+                reader.postRead();
+                tagSpark.tagDBSave();
+                tagSpark.tagDateDBSave();
             } finally {
-                spark.stop();
             }
         }
     }
