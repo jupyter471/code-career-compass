@@ -89,4 +89,58 @@ public class TagSpark extends AbstractDBConfig {
                 .mode(SaveMode.Append)
                 .save();
     }
+
+    /*
+        질문/태그 데이터베이스 SAVE
+    */
+    public void tagAndPostDBSave(){
+        // 1) tag.xml 읽기 → (name, tag_id) 준비 (소문자 통일)
+        Dataset<Row> tagXml = xmlReader.tagRead();
+        Dataset<Row> tagNameToId = tagXml.select(
+                lower(col("_TagName")).alias("name"),
+                col("_Id").cast("long").alias("tag_id")
+        );
+
+        // 2) posts.xml 읽기
+        Dataset<Row> posts = xmlReader.postRead();
+
+        // 3) Tags 문자열 안전 처리 & 파싱
+        Column tagsSafe  = coalesce(col("_Tags"), lit(""));
+        Column unescaped = regexp_replace(regexp_replace(tagsSafe, "&lt;", "<"), "&gt;", ">");
+        Column trimmed   = regexp_replace(regexp_replace(unescaped, "^<", ""), ">$", "");
+
+        // 4) 질문만(PostTypeId=1) 선택 → 태그 explode → 소문자 통일
+        Dataset<Row> postTagsExploded = posts
+                .filter(col("_PostTypeId").cast("int").equalTo(1))
+                .withColumn("post_id", col("_Id").cast("long"))
+                .withColumn(
+                        "tag_name",
+                        explode(
+                                when(length(trimmed).gt(lit(0)), split(trimmed, "><"))
+                                        .otherwise(array())
+                        )
+                )
+                .withColumn("tag_name", lower(col("tag_name")))
+                .select("post_id", "tag_name");
+
+        // 5) tag 테이블과 조인해서 (tag_id, post_id) 얻기
+        Dataset<Row> tagAndPost = postTagsExploded
+                .join(broadcast(tagNameToId),
+                        postTagsExploded.col("tag_name").equalTo(tagNameToId.col("name")),
+                        "inner")
+                .select(tagNameToId.col("tag_id"), postTagsExploded.col("post_id"))
+                .distinct(); // 중복 제거
+
+
+        // 6) JDBC로 저장
+        tagAndPost.write()
+                .format("jdbc")
+                .option("url", dbUrl)
+                .option("dbtable", "tag_and_post")
+                .option("user", dbUser)
+                .option("password", dbPassword)
+                .option("driver", dbDriver)
+                .mode(SaveMode.Append)
+                .save();
+    }
 }

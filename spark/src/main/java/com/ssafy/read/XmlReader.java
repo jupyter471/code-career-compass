@@ -30,6 +30,7 @@ public class XmlReader {
             tagDf = spark.read()
                     .format("xml")
                     .option("rowTag", "row")   // XML에서 반복되는 row 태그 지정
+                    .option("charset","UTF-8")
                     .load(xmlPath+"Tags.xml");
             isTagProcess=true;
         }
@@ -51,6 +52,7 @@ public class XmlReader {
             postDf = spark.read()
                     .format("xml")
                     .option("rowTag", "row")   // XML에서 반복되는 row 태그 지정
+                    .option("charset","UTF-8")
                     .load(xmlPath+"Posts_sample.xml");
             isPostProcess=true;
         }
