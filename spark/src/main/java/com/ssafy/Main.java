@@ -27,15 +27,16 @@ public class Main {
                 reader.postRead();
 
                 //Tag
-                /*
                 tagSpark.tagDBSave();
+                //TagDate
                 tagSpark.tagDateDBSave();
-                 */
+                //TagAndPost
+                tagSpark.tagAndPostDBSave();
 
                 //Post
-                postSpark.postDBSave();
+                //postSpark.postDBSave();
                 //Answer
-                postSpark.answerDBSave();
+                //postSpark.answerDBSave();
 
 
             } catch (Exception e){
