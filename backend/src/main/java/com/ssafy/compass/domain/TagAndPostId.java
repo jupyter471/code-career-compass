@@ -9,7 +9,7 @@ import java.util.Objects;
 @Embeddable
 public class TagAndPostId implements Serializable {
     @Column(name = "tag_id")
-    Long tagId;
+    private Long tagId;
     @Column(name = "post_id")
     private Long postId;
 
