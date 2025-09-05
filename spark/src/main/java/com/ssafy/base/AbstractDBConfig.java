@@ -18,6 +18,7 @@ public class AbstractDBConfig {
     @Value("${spring.datasource.password}")
     protected String dbPassword;
 
-
+    @Value("${spring.datasource.driver-class-name}")
+    protected String dbDriver;
 
 }

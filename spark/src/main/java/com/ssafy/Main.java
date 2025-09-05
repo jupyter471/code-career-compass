@@ -17,8 +17,12 @@ public class Main {
                      new AnnotationConfigApplicationContext(Main.class)) {
             //태크 실행
                 XmlReader reader =ctx.getBean(XmlReader.class);
+            TagSpark tagSpark =ctx.getBean(TagSpark.class);
             try {
+                reader.tagRead();
                 reader.postRead();
+                tagSpark.tagDBSave();
+                tagSpark.tagDateDBSave();
             } finally {
             }
         }
