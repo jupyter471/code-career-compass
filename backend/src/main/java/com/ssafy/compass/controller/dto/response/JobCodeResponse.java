@@ -1,7 +1,6 @@
 package com.ssafy.compass.controller.dto.response;
 
 import com.ssafy.compass.domain.JobCode;
-import com.ssafy.compass.repository.JobCodeRepository;
 import lombok.Getter;
 
 import java.util.List;

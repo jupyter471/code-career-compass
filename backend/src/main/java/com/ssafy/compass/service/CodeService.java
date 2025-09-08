@@ -1,6 +1,5 @@
 package com.ssafy.compass.service;
 
-import com.ssafy.compass.controller.dto.response.IndustryCodeResponse;
 import com.ssafy.compass.domain.IndustryCode;
 import com.ssafy.compass.domain.JobCode;
 import com.ssafy.compass.repository.IndustryCodeRepository;
