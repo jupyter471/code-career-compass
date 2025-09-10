@@ -16,7 +16,7 @@ public class Answer {
 
     private int score;
 
-    @Lob
+    @Column(columnDefinition = "text", nullable = false)
     private String body;
 
     @ManyToOne
