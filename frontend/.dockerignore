@@ -1,0 +1,17 @@
+# 패키지/빌드 산출물
+node_modules
+dist
+.build
+
+# VCS & OS & 에디터
+.git
+.gitignore
+.DS_Store
+Thumbs.db
+.vscode
+.idea
+
+# Docker
+Dockerfile
+Dockerfile.dev
+docker-compose.yml
