@@ -7,7 +7,7 @@ kind: Pod
 spec:
   containers:
   - name: kaniko
-    image: gcr.io/kaniko-project/executor:latest
+    image: gcr.io/kaniko-project/executor:debug   # ← debug 이미지로 교체
     command: ["/busybox/sh","-c"]
     args: ["sleep 3600000"]
     tty: true
