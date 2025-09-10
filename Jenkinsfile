@@ -5,7 +5,7 @@ pipeline {
   environment {
     // 🔁 환경에 맞게 값 교체
     REGISTRY ='j13b101.p.ssafy.io:30443'      // Harbor 도메인
-    PROJECT  = 'myproj'                   // Harbor 프로젝트
+    PROJECT  = 'staging-myapp'                   // Harbor 프로젝트
     HARBOR_CRED_ID = 'harbor-cred-id'     // Jenkins Credentials ID (Harbor 계정)
   }
 
