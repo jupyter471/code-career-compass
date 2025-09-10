@@ -24,12 +24,6 @@ pipeline {
     }
 
     stage('Build & Push BACKEND') {
-      when {
-        anyOf {
-          changeset pattern: "backend/**", comparator: "ANT"
-          changeset pattern: "backend/Dockerfile", comparator: "ANT"
-        }
-      }
       steps {
         script {
           docker.withRegistry("https://${env.REGISTRY}", env.HARBOR_CRED_ID) {
@@ -42,12 +36,6 @@ pipeline {
     }
 
     stage('Build & Push FRONTEND') {
-      when {
-        anyOf {
-          changeset pattern: "frontend/**", comparator: "ANT"
-          changeset pattern: "frontend/Dockerfile", comparator: "ANT"
-        }
-      }
       steps {
         script {
           docker.withRegistry("https://${env.REGISTRY}", env.HARBOR_CRED_ID) {
