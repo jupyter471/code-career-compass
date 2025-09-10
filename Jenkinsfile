@@ -8,7 +8,8 @@ spec:
   containers:
   - name: kaniko
     image: gcr.io/kaniko-project/executor:latest
-    command: ["/busybox/cat"]
+    command: ["/busybox/sh","-c"]
+    args: ["sleep 3600000"]
     tty: true
     volumeMounts:
     - name: docker-config
