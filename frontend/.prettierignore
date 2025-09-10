@@ -1,0 +1,29 @@
+# 빌드 산출물
+dist
+dist-ssr
+build
+coverage
+
+# 의존성
+node_modules
+
+# 환경 파일
+*.local
+.env
+.env.*
+
+# 로그 (선택: 필요 없으면 제외 가능)
+*.log
+
+# 패키지 매니저 lock 파일 (포맷 불필요)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# 에디터/IDE
+.vscode
+.idea
+.DS_Store
+
+# 정적 리소스 (포맷 불필요)
+public/*

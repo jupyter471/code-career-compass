@@ -1,0 +1,20 @@
+# Git
+.git
+.gitignore
+
+# Gradle 빌드 산출물
+.gradle
+build
+
+# IDE/에디터
+.idea
+*.iml
+.vscode
+
+# OS 특수 파일
+.DS_Store
+Thumbs.db
+
+# Docker 관련
+Dockerfile
+docker-compose.yml
