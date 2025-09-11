@@ -8,10 +8,10 @@ import java.util.List;
 @Getter
 public class IndustryCodeResponse {
 
-    private final List<String> industryCode;
+    private final List<String> industry;
     public IndustryCodeResponse(List<IndustryCode> codes) {
-        this.industryCode = codes.stream()
-                .map(IndustryCode::getName) // JobCode 엔티티의 name 필드 추출
+        this.industry = codes.stream()
+                .map(IndustryCode::getName)
                 .toList();
     }
 }
