@@ -1,11 +1,16 @@
 import { useState } from 'react';
+import { Box, VStack, Heading } from '@chakra-ui/react';
 import reactLogo from './assets/react.svg';
 import viteLogo from '/vite.svg';
 import './App.css';
 import Button from './components/Button.jsx';
+import AuthInput from './components/AuthInput.jsx';
 
 function App() {
   const [count, setCount] = useState(0);
+  const [email, setEmail] = useState('');
+  const [nickname, setNickname] = useState('');
+  const [password, setPassword] = useState('');
   const [palette, setPalette] = useState('primary');
   const [demoLoading, setDemoLoading] = useState(false);
   const [demoDisabled, setDemoDisabled] = useState(false);
@@ -22,6 +27,40 @@ function App() {
       </div>
 
       <h1>Vite + React</h1>
+      {/* AuthInput quick test */}
+      <Box maxW="360px" mx="auto" mt={8} p={4}>
+        <Heading as="h2" size="md" mb={4}>
+          AuthInput Test
+        </Heading>
+        <VStack gap={3} align="stretch">
+          <AuthInput
+            label="Email"
+            name="email"
+            type="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            isRequired
+          />
+          <AuthInput
+            label="Nickname"
+            name="nickname"
+            placeholder="nickname"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+          />
+          <AuthInput
+            label="Password"
+            name="password"
+            type="password"
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            isRequired
+          />
+          <Button onClick={() => console.log({ email, nickname, password })}>Sign Up</Button>
+        </VStack>
+      </Box>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 16 }}>
         <Button>Primary</Button>
         <Button variant="outline">Primary Outline</Button>
