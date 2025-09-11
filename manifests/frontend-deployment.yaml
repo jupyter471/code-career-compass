@@ -12,6 +12,8 @@ spec:
       labels:
         app: frontend
     spec:
+      imagePullSecrets:
+      - name: harbor-login-secret
       containers:
       - name: frontend
         # Argo CD Image Updater가 이 부분을 자동으로 변경해 줄 것입니다.
