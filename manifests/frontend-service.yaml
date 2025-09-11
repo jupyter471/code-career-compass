@@ -21,4 +21,4 @@ spec:
       # 1. 외부에서 접속할 때 사용하는 로드 밸런서의 포트
       port: 80
       # 2. 서비스가 연결할 frontend Pod(컨테이너)의 실제 포트
-      targetPort: 80
+      targetPort: 3000
