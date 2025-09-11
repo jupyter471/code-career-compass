@@ -1,45 +1,49 @@
-import { createSystem, defaultConfig } from "@chakra-ui/react";
+import { createSystem, defaultConfig } from '@chakra-ui/react';
 
 const system = createSystem(defaultConfig, {
   theme: {
     tokens: {
       colors: {
         primary: {
-          500: { value: "#6139B8" }, // 메인 퍼플
-          600: { value: "#4f2f95" }, // hover 등에 쓸 한 단계 진한 색
+          9: { value: '#6139B8' }, // 메인 퍼플 (기본)
+          10: { value: '#4f2f95' }, // hover 등에 쓸 진한 색
+          11: { value: '#3f2575' },
         },
         accent: {
-          500: { value: "#3C3B66" },
-          600: { value: "#323257" },
+          9: { value: '#3C3B66' },
+          10: { value: '#323257' },
+          11: { value: '#2a2a49' },
         },
         neutral: {
-          darkGray: { value: "#32363D" },
-          blueGray: { value: "#36414E" },
+          darkGray: { value: '#32363D' },
+          blueGray: { value: '#36414E' },
         },
         font: {
-          darkNavy:   { value: "#36384C" },
-          offWhite:   { value: "#F4F7FB" },
-          purpleGray: { value: "#A3A5C1" },
+          darkNavy: { value: '#36384C' },
+          offWhite: { value: '#F4F7FB' },
+          purpleGray: { value: '#A3A5C1' },
         },
       },
     },
 
     semanticTokens: {
       colors: {
-        "colorPalette.primary.500": { value: "{colors.primary.500}" },
-        "colorPalette.primary.600": { value: "{colors.primary.600}" },
+        'colorPalette.primary.9': { value: '{colors.primary.9}' },
+        'colorPalette.primary.10': { value: '{colors.primary.10}' },
+        'colorPalette.primary.11': { value: '{colors.primary.11}' },
 
-        "colorPalette.accent.500":  { value: "{colors.accent.500}" },
-        "colorPalette.accent.600":  { value: "{colors.accent.600}" },
+        'colorPalette.accent.9': { value: '{colors.accent.9}' },
+        'colorPalette.accent.10': { value: '{colors.accent.10}' },
+        'colorPalette.accent.11': { value: '{colors.accent.11}' },
       },
     },
 
     // 3) 전역 스타일
     globalCss: {
-      "html, body, #root": { height: "100%" },
+      'html, body, #root': { height: '100%' },
       body: {
-        backgroundColor: "{colors.font.offWhite}",
-        color: "{colors.font.darkNavy}",
+        backgroundColor: '{colors.font.offWhite}',
+        color: '{colors.font.darkNavy}',
       },
     },
   },
