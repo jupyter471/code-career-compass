@@ -1,0 +1,27 @@
+# manifests/backend-service.yaml
+
+apiVersion: v1
+kind: Service
+metadata:
+  # 이 서비스의 이름입니다. frontend에서 이 이름으로 backend를 찾습니다.
+  name: backend-service
+  # 애플리케이션이 배포될 네임스페이스와 일치해야 합니다.
+  namespace: staging
+spec:
+  # type을 지정하지 않으면 기본값인 ClusterIP로 설정됩니다.
+  # ClusterIP는 클러스터 내부에서만 접근 가능한 IP를 할당합니다.
+  type: ClusterIP
+
+  # 이 selector가 가장 중요합니다.
+  # 'app: backend' 라는 라벨을 가진 Pod들만 이 서비스에 연결하겠다는 의미입니다.
+  # 따라서 backend-deployment.yaml 파일의 Pod 라벨과 반드시 일치해야 합니다.
+  selector:
+    app: backend
+
+  ports:
+    - name: http
+      protocol: TCP
+      # 1. 서비스가 내부적으로 사용할 포트
+      port: 8080
+      # 2. 서비스가 연결할 Pod(컨테이너)의 실제 포트
+      targetPort: 8080

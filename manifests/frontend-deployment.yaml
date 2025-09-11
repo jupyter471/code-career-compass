@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+      - name: frontend
+        # Argo CD Image Updater가 이 부분을 자동으로 변경해 줄 것입니다.
+        # 처음에는 Harbor에 있는 아무 태그나 초기 버전으로 넣어두세요.
+        image: j13b101.p.ssafy.io:30443/staging-myapp/frontend:initial-tag
+        ports:
+        - containerPort: 80
