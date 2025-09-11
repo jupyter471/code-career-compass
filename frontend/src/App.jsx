@@ -2,9 +2,13 @@ import { useState } from 'react';
 import reactLogo from './assets/react.svg';
 import viteLogo from '/vite.svg';
 import './App.css';
+import Button from './components/Button.jsx';
 
 function App() {
   const [count, setCount] = useState(0);
+  const [palette, setPalette] = useState('primary');
+  const [demoLoading, setDemoLoading] = useState(false);
+  const [demoDisabled, setDemoDisabled] = useState(false);
 
   return (
     <>
@@ -16,7 +20,81 @@ function App() {
           <img src={reactLogo} className="logo react" alt="React logo" />
         </a>
       </div>
+
       <h1>Vite + React</h1>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 16 }}>
+        <Button>Primary</Button>
+        <Button variant="outline">Primary Outline</Button>
+        <Button variant="ghost">Primary Ghost</Button>
+        <Button colorPalette="accent">Accent</Button>
+        <Button colorPalette="accent" variant="outline">
+          Accent Outline
+        </Button>
+        <Button size="sm">Small</Button>
+        <Button size="lg">Large</Button>
+        <Button borderRadius="full">Pill</Button>
+      </div>
+      <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <label>
+            <input
+              type="radio"
+              name="palette"
+              value="primary"
+              checked={palette === 'primary'}
+              onChange={() => setPalette('primary')}
+            />
+            primary
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="palette"
+              value="accent"
+              checked={palette === 'accent'}
+              onChange={() => setPalette('accent')}
+            />
+            accent
+          </label>
+          <label style={{ marginLeft: 12 }}>
+            <input
+              type="checkbox"
+              checked={demoLoading}
+              onChange={(e) => setDemoLoading(e.target.checked)}
+            />
+            loading
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={demoDisabled}
+              onChange={(e) => setDemoDisabled(e.target.checked)}
+            />
+            disabled
+          </label>
+        </div>
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          <Button colorPalette={palette} isLoading={demoLoading} isDisabled={demoDisabled}>
+            Demo {palette}
+          </Button>
+          <Button
+            colorPalette={palette}
+            variant="outline"
+            isLoading={demoLoading}
+            isDisabled={demoDisabled}
+          >
+            Demo {palette} outline
+          </Button>
+          <Button
+            colorPalette={palette}
+            variant="ghost"
+            isLoading={demoLoading}
+            isDisabled={demoDisabled}
+          >
+            Demo {palette} ghost
+          </Button>
+        </div>
+      </div>
       <div className="card">
         <button onClick={() => setCount((count) => count + 1)}>count is {count}</button>
         <p>
