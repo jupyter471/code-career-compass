@@ -1,31 +1,52 @@
-import { extendTheme } from '@chakra-ui/react';
+import { createSystem, defaultConfig } from '@chakra-ui/react';
 
-const theme = extendTheme({
-  colors: {
-    primary: {
-      500: '#6139B8', // 메인 퍼플
+const system = createSystem(defaultConfig, {
+  theme: {
+    tokens: {
+      colors: {
+        primary: {
+          9: { value: '#6139B8' }, // 메인 퍼플 (기본)
+          10: { value: '#4f2f95' }, // hover 등에 쓸 진한 색
+          11: { value: '#3f2575' },
+        },
+        accent: {
+          9: { value: '#3C3B66' },
+          10: { value: '#323257' },
+          11: { value: '#2a2a49' },
+        },
+        neutral: {
+          darkGray: { value: '#32363D' },
+          blueGray: { value: '#36414E' },
+        },
+        font: {
+          darkNavy: { value: '#36384C' },
+          offWhite: { value: '#F4F7FB' },
+          purpleGray: { value: '#A3A5C1' },
+        },
+      },
     },
-    neutral: {
-      darkGray: '#32363D',
-      blueGray: '#36414E',
+
+    semanticTokens: {
+      colors: {
+        'colorPalette.primary.9': { value: '{colors.primary.9}' },
+        'colorPalette.primary.10': { value: '{colors.primary.10}' },
+        'colorPalette.primary.11': { value: '{colors.primary.11}' },
+
+        'colorPalette.accent.9': { value: '{colors.accent.9}' },
+        'colorPalette.accent.10': { value: '{colors.accent.10}' },
+        'colorPalette.accent.11': { value: '{colors.accent.11}' },
+      },
     },
-    accent: {
-      navyBlue: '#3C3B66',
-    },
-    font: {
-      darkNavy: '#36384C',
-      offWhite: '#F4F7FB',
-      purpleGray: '#A3A5C1',
-    },
-  },
-  styles: {
-    global: {
+
+    // 3) 전역 스타일
+    globalCss: {
+      'html, body, #root': { height: '100%' },
       body: {
-        bg: 'font.offWhite',
-        color: 'font.darkNavy',
+        backgroundColor: '{colors.font.offWhite}',
+        color: '{colors.font.darkNavy}',
       },
     },
   },
 });
 
-export default theme;
+export default system;
