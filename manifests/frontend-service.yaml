@@ -1,0 +1,24 @@
+# manifests/frontend-service.yaml
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: staging
+spec:
+  # 외부 로드 밸런서를 통해 서비스를 노출시킵니다.
+  # k3s는 기본적으로 ServiceLB라는 간단한 로드 밸런서를 제공합니다.
+  type: LoadBalancer
+
+  # 'app: frontend' 라는 라벨을 가진 Pod들을 이 서비스에 연결합니다.
+  # frontend-deployment.yaml의 Pod 라벨과 반드시 일치해야 합니다.
+  selector:
+    app: frontend
+
+  ports:
+    - name: http
+      protocol: TCP
+      # 1. 외부에서 접속할 때 사용하는 로드 밸런서의 포트
+      port: 80
+      # 2. 서비스가 연결할 frontend Pod(컨테이너)의 실제 포트
+      targetPort: 3000

@@ -1,0 +1,23 @@
+/* Global styles for the app (in addition to Chakra styles) */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Optional: help visualize tokens while debugging */
+:root {
+  color-scheme: light;
+}
