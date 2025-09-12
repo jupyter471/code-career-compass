@@ -35,6 +35,8 @@ spec:
     PROJECT        = 'staging-myapp'
     HARBOR_CRED_ID = 'harbor-cred-id'
     TAG            = "${env.BUILD_NUMBER}"   // fallback
+    BACK_CHANGED   = 'false'
+    FRONT_CHANGED  = 'false'
   }
 
   stages {
@@ -50,7 +52,71 @@ spec:
       }
     }
 
+    stage('Resolve FRONTEND path') {
+      steps {
+        script {
+          def candidates = ['frontend', 'Jenkins/frontend', 'front/frontend', 'web', 'ui']
+          def found = candidates.find { fileExists("${it}/Dockerfile") }
+          if (!found) {
+            error "❌ Frontend Dockerfile not found. Checked: " + candidates.collect { it + '/Dockerfile' }
+          }
+          env.FRONT_CTX = found
+          env.FRONT_DOCKERFILE = "${found}/Dockerfile"
+          echo "✅ FRONT_CTX=${env.FRONT_CTX}, FRONT_DOCKERFILE=${env.FRONT_DOCKERFILE}"
+        }
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // 변경 감지: 백엔드/프론트 각각 바뀌었는지 계산
+    // ─────────────────────────────────────────────────────────────
+    stage('Detect changes') {
+      steps {
+        script {
+          // 비교 범위 계산(일반: PREV..HEAD, PR: origin/TARGET...HEAD)
+          def rangeScript = '''
+            set -eo pipefail
+            if [ -n "${CHANGE_TARGET:-}" ]; then
+              git fetch --no-tags --prune --depth=1 origin "${CHANGE_TARGET}" >/dev/null 2>&1 || true
+              echo "origin/${CHANGE_TARGET}...HEAD"
+            else
+              if [ -n "${GIT_PREVIOUS_SUCCESSFUL_COMMIT:-}" ]; then
+                echo "${GIT_PREVIOUS_SUCCESSFUL_COMMIT}..HEAD"
+              else
+                echo "$(git rev-parse HEAD~1)..HEAD"
+              fi
+            fi
+          '''
+
+          def range = sh(script: rangeScript, returnStdout: true).trim()
+          echo "[diff range] ${range}"
+
+          // 백엔드 변경 여부
+          env.BACK_CHANGED = sh(
+            script: """
+              set -eo pipefail
+              git diff --name-only ${range} | grep -E '^(backend/|backend/.*|backend/Dockerfile)\$' -q && echo true || echo false
+            """,
+            returnStdout: true
+          ).trim()
+
+          // 프론트 변경 여부 (동적으로 해석된 FRONT_CTX/FRONT_DOCKERFILE 기반)
+          env.FRONT_CHANGED = sh(
+            script: """
+              set -eo pipefail
+              git diff --name-only ${range} | grep -E "^(\\Q${FRONT_CTX}\\E/|\\Q${FRONT_DOCKERFILE}\\E)" -q && echo true || echo false
+            """,
+            returnStdout: true
+          ).trim()
+
+          echo "🧭 CHANGES → BACK_CHANGED=${env.BACK_CHANGED}, FRONT_CHANGED=${env.FRONT_CHANGED}"
+        }
+      }
+    }
+
+    // Harbor 인증: 실제로 빌드가 있을 때만 수행
     stage('Harbor Auth (Kaniko config.json)') {
+      when { expression { env.BACK_CHANGED == 'true' || env.FRONT_CHANGED == 'true' } }
       steps {
         container('kaniko') {
           withCredentials([usernamePassword(credentialsId: env.HARBOR_CRED_ID, usernameVariable: 'U', passwordVariable: 'P')]) {
@@ -77,6 +143,7 @@ spec:
     }
 
     stage('Build & Push BACKEND') {
+      when { expression { env.BACK_CHANGED == 'true' } }
       steps {
         container('kaniko') {
           sh '''
@@ -95,24 +162,9 @@ spec:
       }
     }
 
-    // ▶ 프론트 경로 자동 탐지
-    stage('Resolve FRONTEND path') {
-      steps {
-        script {
-          def candidates = ['frontend', 'Jenkins/frontend', 'front/frontend', 'web', 'ui']
-          def found = candidates.find { fileExists("${it}/Dockerfile") }
-          if (!found) {
-            error "❌ Frontend Dockerfile not found. Checked: " + candidates.collect { it + '/Dockerfile' }
-          }
-          env.FRONT_CTX = found
-          env.FRONT_DOCKERFILE = "${found}/Dockerfile"
-          echo "✅ FRONT_CTX=${env.FRONT_CTX}, FRONT_DOCKERFILE=${env.FRONT_DOCKERFILE}"
-        }
-      }
-    }
-
-    // ▶ 프론트: 새 파드에서 격리 실행 (체크아웃/인증 재수행)
+    // 프론트는 별도 파드에서, 변경 시에만 실행
     stage('Build & Push FRONTEND (isolated pod)') {
+      when { expression { env.FRONT_CHANGED == 'true' } }
       agent {
         kubernetes {
           yaml """
@@ -188,7 +240,17 @@ spec:
   }
 
   post {
-    success { echo "✅ pushed: backend:${env.TAG}, frontend:${env.TAG}" }
+    success {
+      script {
+        if (env.BACK_CHANGED == 'true' || env.FRONT_CHANGED == 'true') {
+          echo "✅ Pushed: " +
+               (env.BACK_CHANGED == 'true' ? "backend:${env.TAG} " : "") +
+               (env.FRONT_CHANGED == 'true' ? "frontend:${env.TAG}" : "")
+        } else {
+          echo "ℹ️ 변경 없음 → 빌드/푸시 모두 스킵"
+        }
+      }
+    }
     failure { echo "❌ build failed" }
   }
 }
