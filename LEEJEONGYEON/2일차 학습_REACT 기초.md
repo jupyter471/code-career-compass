@@ -1,3 +1,9 @@
+## 📌 학습 주제
+React 라이브러리에 대해 공부하고 React + JavaScript 기초를 학습함.
+
+---
+
+## 📝 학습 내용 정리
 # React + JavaScript 학습 정리
 
 ## 1. React 기본 철학
