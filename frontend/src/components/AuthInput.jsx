@@ -69,6 +69,9 @@ function AuthInput({
           required={isRequired}
           paddingLeft={leftElement ? '2.25rem' : undefined}
           paddingRight={rightElement || isPassword ? '3rem' : undefined}
+          variant="outline"
+          _focus={{ borderColor: 'colorPalette.primary.9' }}
+          _focusVisible={{ borderColor: 'colorPalette.primary.9' }}
           {...rest}
         />
 
