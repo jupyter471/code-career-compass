@@ -19,7 +19,6 @@ const HierarchicalDropdown = ({
   // 스타일링
   width = '100%',
   maxHeight = '200px',
-  borderRadius = 'lg',
   bg = 'white',
   borderColor = 'neutral.blueGray',
 
@@ -30,17 +29,14 @@ const HierarchicalDropdown = ({
   ...rest
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
   const [expandedCategories, setExpandedCategories] = useState(new Set());
   const dropdownRef = useRef(null);
-  const searchRef = useRef(null);
 
   // 외부 클릭 감지
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsOpen(false);
-        setSearchTerm('');
       }
     };
 
@@ -52,10 +48,8 @@ const HierarchicalDropdown = ({
   const categories = options.filter((option) => option.isCategory);
   const subOptions = options.filter((option) => !option.isCategory);
 
-  // 검색 필터링
-  const filteredOptions = options.filter((option) =>
-    option.label.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
+  // 모든 옵션들 (검색 기능 제거)
+  const filteredOptions = options;
 
   // 선택된 값들
   const selectedValues = Array.isArray(value) ? value : value ? [value] : [];
@@ -88,7 +82,6 @@ const HierarchicalDropdown = ({
     } else {
       onChange?.(optionValue);
       setIsOpen(false);
-      setSearchTerm('');
     }
   };
 
@@ -113,11 +106,6 @@ const HierarchicalDropdown = ({
   const toggleDropdown = () => {
     if (isDisabled) return;
     setIsOpen(!isOpen);
-    if (!isOpen) {
-      setTimeout(() => searchRef.current?.focus(), 100);
-    } else {
-      setSearchTerm('');
-    }
   };
 
   // 헤더 텍스트 생성
@@ -145,9 +133,8 @@ const HierarchicalDropdown = ({
           {selectedOptions.map((option) => (
             <Box
               key={option.value}
-              bg="primary.9"
-              color="white"
-              px={3}
+              bg="font.offWhite"
+              px={2}
               py={1}
               borderRadius="full"
               fontSize="xs"
@@ -159,7 +146,6 @@ const HierarchicalDropdown = ({
               <IconButton
                 size="xs"
                 variant="ghost"
-                color="white"
                 onClick={(e) => {
                   e.stopPropagation();
                   removeOption(option.value);
@@ -183,103 +169,102 @@ const HierarchicalDropdown = ({
 
   // 카테고리별 옵션 렌더링
   const renderCategoryOptions = () => {
-    if (searchTerm) {
-      // 검색 중일 때는 필터된 옵션만 표시
-      return filteredOptions.map((option, index) => {
-        const isSelected = selectedValues.includes(option.value);
-        const isCategory = option.isCategory;
-
-        return (
-          <Box
-            key={option.value}
-            p={3}
-            cursor={isCategory ? 'pointer' : 'pointer'}
-            bg={isSelected && !isCategory ? 'primary.9' : 'transparent'}
-            color={
-              isSelected && !isCategory ? 'white' : isCategory ? 'font.darkNavy' : 'font.darkNavy'
-            }
-            fontWeight={isCategory ? 'bold' : 'normal'}
-            _hover={{
-              bg: isCategory ? 'font.offWhite' : isSelected ? 'primary.10' : 'font.offWhite',
-            }}
-            onClick={() => (isCategory ? toggleCategory(option.value) : toggleOption(option.value))}
-            borderBottom={index < filteredOptions.length - 1 ? '1px solid' : 'none'}
-            borderColor="gray.100"
-          >
-            <HStack justify="space-between" align="center">
-              <Text fontSize="sm">{option.label.replace('### ', '')}</Text>
-              {isCategory ? (
-                <Text fontSize="sm">{expandedCategories.has(option.value) ? '▼' : '▶'}</Text>
-              ) : isSelected ? (
-                <Text fontSize="sm">✓</Text>
-              ) : null}
-            </HStack>
-          </Box>
-        );
-      });
-    }
-
-    // 일반 모드일 때는 카테고리별로 그룹화
-    return categories.map((category) => {
-      const isExpanded = expandedCategories.has(category.value);
-      const categorySubOptions = subOptions.filter((option) => option.parent === category.value);
-
-      return (
-        <Box key={category.value}>
-          {/* 카테고리 헤더 */}
-          <Box
-            p={3}
-            cursor="pointer"
-            bg="font.offWhite"
-            fontWeight="bold"
-            _hover={{ bg: 'gray.100' }}
-            onClick={() => toggleCategory(category.value)}
-            borderBottom="1px solid"
-            borderColor="gray.200"
-          >
-            <HStack justify="space-between" align="center">
-              <Text fontSize="sm" color="font.darkNavy">
-                {category.label.replace('### ', '')}
-              </Text>
-              <Text fontSize="sm" color="font.purpleGray">
-                {isExpanded ? '▼' : '▶'}
-              </Text>
-            </HStack>
-          </Box>
-
-          {/* 하위 옵션들 */}
-          {isExpanded && (
-            <VStack spacing={0} align="stretch">
-              {categorySubOptions.map((option, index) => {
-                const isSelected = selectedValues.includes(option.value);
+    // 일반 모드일 때는 좌우 분할 레이아웃
+    return (
+      <HStack spacing={0} align="stretch" height="300px">
+        {/* 왼쪽: 상위 직무 선택 */}
+        <Box flex={1} borderRight="1px solid" borderColor="gray.200">
+          <Box p={3}>
+            <Box display="grid" gridTemplateColumns="repeat(2, 1fr)" gap={2}>
+              {categories.map((category) => {
+                const isSelected = expandedCategories.has(category.value);
 
                 return (
                   <Box
-                    key={option.value}
-                    p={3}
-                    pl={6}
+                    key={category.value}
+                    p={2}
                     cursor="pointer"
-                    bg={isSelected ? 'primary.9' : 'transparent'}
+                    bg={isSelected ? 'primary.9' : 'white'}
                     color={isSelected ? 'white' : 'font.darkNavy'}
+                    border="1px solid"
+                    borderColor={isSelected ? 'primary.9' : 'gray.200'}
+                    borderRadius="md"
+                    textAlign="left"
+                    fontSize="xs"
+                    fontWeight="medium"
                     _hover={{
                       bg: isSelected ? 'primary.10' : 'font.offWhite',
+                      borderColor: isSelected ? 'primary.10' : 'primary.9',
                     }}
-                    onClick={() => toggleOption(option.value)}
-                    borderBottom={index < categorySubOptions.length - 1 ? '1px solid' : 'none'}
-                    borderColor="gray.100"
+                    onClick={() => toggleCategory(category.value)}
+                    transition="all 0.2s ease-in-out"
                   >
-                    <HStack justify="space-between" align="center">
-                      <Text fontSize="sm">{option.label}</Text>
-                      {isSelected && <Text fontSize="sm">✓</Text>}
-                    </HStack>
+                    <Text>{category.label.replace('### ', '')}</Text>
                   </Box>
                 );
               })}
-            </VStack>
-          )}
+            </Box>
+          </Box>
         </Box>
-      );
-    });
+
+        {/* 오른쪽: 하위 직무 선택 */}
+        <Box flex={1}>
+          <Box p={3} height="100%" overflowY="auto">
+            {expandedCategories.size === 0 ? (
+              <Box
+                display="flex"
+                alignItems="center"
+                justifyContent="center"
+                height="100%"
+                color="font.purpleGray"
+              >
+                <Text fontSize="sm">직무 대분류를 선택해주세요.</Text>
+              </Box>
+            ) : (
+              <Box
+                display="grid"
+                gridTemplateColumns="repeat(auto-fit, minmax(120px, 1fr))"
+                gap={2}
+              >
+                {Array.from(expandedCategories).map((categoryValue) => {
+                  const categorySubOptions = subOptions.filter(
+                    (option) => option.parent === categoryValue,
+                  );
+
+                  return categorySubOptions.map((option) => {
+                    const isSelected = selectedValues.includes(option.value);
+
+                    return (
+                      <Box
+                        key={option.value}
+                        p={2}
+                        cursor="pointer"
+                        bg={isSelected ? 'primary.9' : 'white'}
+                        color={isSelected ? 'white' : 'font.darkNavy'}
+                        border="1px solid"
+                        borderColor={isSelected ? 'transparent' : 'gray.200'}
+                        borderRadius="md"
+                        textAlign="center"
+                        fontSize="xs"
+                        fontWeight="medium"
+                        _hover={{
+                          bg: isSelected ? 'primary.10' : 'font.offWhite',
+                          borderColor: isSelected ? 'primary.10' : 'primary.9',
+                        }}
+                        onClick={() => toggleOption(option.value)}
+                        transition="all 0.2s ease-in-out"
+                      >
+                        <Text>{option.label}</Text>
+                      </Box>
+                    );
+                  });
+                })}
+              </Box>
+            )}
+          </Box>
+        </Box>
+      </HStack>
+    );
   };
 
   return (
@@ -291,15 +276,11 @@ const HierarchicalDropdown = ({
         </Text>
       )}
 
-      {/* 선택된 항목들 (드롭다운 외부) */}
-      {selectedOptions.length > 0 && <Box mb={3}>{renderSelectedItems()}</Box>}
-
       {/* 드롭다운 헤더 */}
       <Box
-        bg={bg}
-        border="1px solid"
+        bg="transparent"
+        borderBottom="1px solid"
         borderColor={isOpen ? 'primary.9' : borderColor}
-        borderRadius={borderRadius}
         p={3}
         cursor={isDisabled ? 'not-allowed' : 'pointer'}
         onClick={toggleDropdown}
@@ -309,17 +290,9 @@ const HierarchicalDropdown = ({
       >
         <HStack justify="space-between" align="center">
           <Box flex={1} minWidth={0}>
-            {headerText ? (
-              <VStack spacing={1} align="flex-start">
-                <Text fontSize="sm" fontWeight="medium" color="font.darkNavy">
-                  {getHeaderText()}
-                </Text>
-              </VStack>
-            ) : (
-              <Text color="font.purpleGray" fontSize="sm">
-                {selectedOptions.length > 0 ? `${selectedOptions.length}개 선택됨` : placeholder}
-              </Text>
-            )}
+            <Text fontSize="sm" fontWeight="medium" color="font.darkNavy">
+              {getHeaderText()}
+            </Text>
           </Box>
 
           <HStack spacing={2}>
@@ -340,7 +313,7 @@ const HierarchicalDropdown = ({
 
             {/* 화살표 아이콘 */}
             <Box
-              transform={isOpen ? 'rotate(180deg)' : 'rotate(0deg)'}
+              transform={isOpen ? 'rotate(0deg)' : 'rotate(180deg)'}
               transition="transform 0.2s ease-in-out"
               fontSize="sm"
               color="font.purpleGray"
@@ -359,34 +332,12 @@ const HierarchicalDropdown = ({
           left={0}
           right={0}
           bg={bg}
-          border="1px solid"
-          borderColor="neutral.blueGray"
-          borderRadius={borderRadius}
           shadow="0 4px 12px rgba(0, 0, 0, 0.1)"
           zIndex={1000}
           mt={1}
           maxHeight={maxHeight}
           overflow="hidden"
         >
-          {/* 검색 입력 */}
-          <Box p={2} borderBottom="1px solid" borderColor="gray.200">
-            <input
-              ref={searchRef}
-              type="text"
-              placeholder="검색..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                border: '1px solid #e2e8f0',
-                borderRadius: '6px',
-                fontSize: '14px',
-                outline: 'none',
-              }}
-            />
-          </Box>
-
           {/* 옵션 목록 */}
           <Box maxHeight={maxHeight} overflowY="auto">
             {filteredOptions.length === 0 ? (
@@ -401,6 +352,13 @@ const HierarchicalDropdown = ({
               </VStack>
             )}
           </Box>
+        </Box>
+      )}
+
+      {/* 선택된 항목들 (드롭다운 외부 하단) */}
+      {selectedOptions.length > 0 && (
+        <Box mt={2} p={3} bg="font.offWhite" borderRadius="md">
+          {renderSelectedItems()}
         </Box>
       )}
     </Box>
