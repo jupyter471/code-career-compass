@@ -1,5 +1,4 @@
 pipeline {
-  // Kaniko를 실행하기 위한 기본 Pod 템플릿
   agent {
     kubernetes {
       yaml """
@@ -38,34 +37,29 @@ spec:
     // --- Harbor 레지스트리 정보 ---
     REGISTRY       = 'j13b101.p.ssafy.io:30443'
     PROJECT        = 'staging-myapp'
-    HARBOR_CRED_ID = 'harbor-cred-id' // Jenkins에 등록된 Harbor Credential ID
+    HARBOR_CRED_ID = 'harbor-cred-id'
 
     // --- Git 소스/매니페스트 리포지토리 정보 ---
     // 현재 리포지토리에 Push 권한이 있는 Git Credential ID (Jenkins에 등록)
-    // Personal Access Token을 'Secret text' 타입으로 저장한 후 ID를 입력하세요.
-    SCM_GIT_CRED_ID = 'your-source-repo-git-cred-id' 
+    SCM_GIT_CRED_ID = 'your-source-repo-git-cred-id'
 
     // --- 매니페스트 파일 경로 정보 ---
-    // 루트 디렉터리 기준 백엔드 배포 파일 경로
     BACKEND_MANIFEST_PATH = 'manifests/backend-deployment.yaml'
-    // 루트 디렉터리 기준 프론트엔드 배포 파일 경로
     FRONTEND_MANIFEST_PATH = 'manifests/frontend-deployment.yaml'
 
-    // --- 빌드 태그 (수정 불필요) ---
+    // --- 내부 사용 변수 (수정 불필요) ---
     TAG            = "${env.BUILD_NUMBER}"
+    BACK_CHANGED   = 'false'
+    FRONT_CHANGED  = 'false'
   }
   // ===================================================================
   // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 사용자 환경에 맞게 이 부분을 수정하세요 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
   // ===================================================================
 
   stages {
-    stage('Checkout') {
-      steps {
-        checkout scm
-      }
-    }
+    stage('Checkout') { steps { checkout scm } }
 
-    stage('Set Unique TAG') {
+    stage('Set TAG') {
       steps {
         script {
           def sha7 = sh(script:"git rev-parse --short=7 HEAD", returnStdout:true).trim()
@@ -75,17 +69,38 @@ spec:
       }
     }
 
-    stage('Harbor Auth (Kaniko config.json)') {
+    stage('Resolve FRONTEND path') {
+      steps {
+        script {
+          def candidates = ['frontend', 'Jenkins/frontend', 'front/frontend', 'web', 'ui']
+          def found = candidates.find { fileExists("${it}/Dockerfile") }
+          if (!found) { error "❌ Frontend Dockerfile not found." }
+          env.FRONT_CTX = found
+          env.FRONT_DOCKERFILE = "${found}/Dockerfile"
+        }
+      }
+    }
+
+    stage('Detect changes') {
+      steps {
+        script {
+          def range = sh(script: 'if [ -n "${GIT_PREVIOUS_SUCCESSFUL_COMMIT}" ]; then echo "${GIT_PREVIOUS_SUCCESSFUL_COMMIT}..HEAD"; else echo "$(git rev-parse HEAD~1)..HEAD"; fi', returnStdout: true).trim()
+          echo "[diff range] ${range}"
+          env.BACK_CHANGED = sh(script: "git diff --name-only ${range} | grep -q '^backend/' && echo true || echo false", returnStdout: true).trim()
+          env.FRONT_CHANGED = sh(script: "git diff --name-only ${range} | grep -q \"^${env.FRONT_CTX}/\" && echo true || echo false", returnStdout: true).trim()
+          echo "🧭 CHANGES → BACK_CHANGED=${env.BACK_CHANGED}, FRONT_CHANGED=${env.FRONT_CHANGED}"
+        }
+      }
+    }
+
+    stage('Harbor Auth') {
+      when { expression { env.BACK_CHANGED == 'true' || env.FRONT_CHANGED == 'true' } }
       steps {
         container('kaniko') {
           withCredentials([usernamePassword(credentialsId: env.HARBOR_CRED_ID, usernameVariable: 'U', passwordVariable: 'P')]) {
             sh '''
-              set -e
-              mkdir -p /kaniko/.docker
-              cat > /kaniko/.docker/config.json <<EOF
-              { "auths": { "${REGISTRY}": { "auth": "$(echo -n "$U:$P" | base64)" } } }
-              EOF
-              echo "==== /kaniko/.docker/config.json created ===="
+              set -e; mkdir -p /kaniko/.docker
+              echo '{"auths":{"${REGISTRY}":{"auth":"$(echo -n "$U:$P" | base64)"}}}' > /kaniko/.docker/config.json
             '''
           }
         }
@@ -93,6 +108,7 @@ spec:
     }
 
     stage('Build & Push BACKEND') {
+      when { expression { env.BACK_CHANGED == 'true' } }
       steps {
         container('kaniko') {
           sh '''
@@ -107,28 +123,26 @@ spec:
     }
 
     stage('Build & Push FRONTEND') {
+      when { expression { env.FRONT_CHANGED == 'true' } }
       steps {
         container('kaniko') {
-          script {
-            def candidates = ['frontend', 'Jenkins/frontend', 'front/frontend', 'web', 'ui']
-            def frontCtx = candidates.find { fileExists("${it}/Dockerfile") }
-            if (!frontCtx) { error "❌ Frontend Dockerfile not found." }
-            
-            sh """
-              set -euo pipefail
-              /kaniko/executor --verbosity=info \
-                --context "${WORKSPACE}/${frontCtx}" --dockerfile "${WORKSPACE}/${frontCtx}/Dockerfile" \
-                --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} \
-                --skip-tls-verify
-            """
-          }
+          sh '''
+            set -euo pipefail
+            /kaniko/executor --verbosity=info \
+              --context "${WORKSPACE}/${FRONT_CTX}" --dockerfile "${WORKSPACE}/${FRONT_DOCKERFILE}" \
+              --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} \
+              --skip-tls-verify
+          '''
         }
       }
     }
 
-    // YAML 파일 업데이트 후 원래 리포지토리로 다시 Push하는 스테이지
+    // ===================================================================
+    // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 이 스테이지가 추가/수정되었습니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
+    // ===================================================================
     stage('Update Manifests and Push to Git') {
-      // Git 명령어를 사용하기 위해 별도의 간단한 Pod를 사용합니다.
+      // 백엔드 또는 프론트엔드에 변경이 있어 빌드가 수행되었을 때만 이 스테이지를 실행합니다.
+      when { expression { env.BACK_CHANGED == 'true' || env.FRONT_CHANGED == 'true' } }
       agent {
         kubernetes {
           yaml """
@@ -145,17 +159,12 @@ spec:
       steps {
         container('git-tools') {
           // 1. Git Push를 위해 소스 코드를 다시 체크아웃합니다.
-          // (이 스테이지는 이전과 다른 Pod에서 실행되어 작업 공간이 비어있기 때문)
           checkout scm
 
-          // 2. Jenkins에 저장된 Git Credential을 사용하여 인증을 준비합니다.
+          // 2. Git Credential을 사용하여 인증을 준비합니다.
           withCredentials([string(credentialsId: env.SCM_GIT_CRED_ID, variable: 'GIT_TOKEN')]) {
-            
-            // 3. Git 커밋을 위한 사용자 정보를 설정합니다.
             sh "git config --global user.email 'jenkins-ci@your-domain.com'"
             sh "git config --global user.name 'Jenkins CI'"
-
-            // 4. Git 원격 URL에 토큰을 포함시켜 Push 권한을 얻습니다.
             def repoUrl = sh(script: "git config --get remote.origin.url", returnStdout: true).trim()
             repoUrl = repoUrl.replace("https://", "https://oauth2:${GIT_TOKEN}@")
             sh "git remote set-url origin ${repoUrl}"
@@ -164,23 +173,26 @@ spec:
               set -ex
               echo "Updating manifests with image tag: ${TAG}"
               
-              # 5. 백엔드와 프론트엔드 Deployment YAML 파일의 이미지 태그를 변경합니다.
-              sed -i 's|image: ${REGISTRY}/${PROJECT}/backend:.*|image: ${REGISTRY}/${PROJECT}/backend:${TAG}|g' ${BACKEND_MANIFEST_PATH}
-              sed -i 's|image: ${REGISTRY}/${PROJECT}/frontend:.*|image: ${REGISTRY}/${PROJECT}/frontend:${TAG}|g' ${FRONTEND_MANIFEST_PATH}
+              # 3. 변경된 부분에 해당하는 YAML 파일만 수정하고 git add 합니다.
+              if [ "${BACK_CHANGED}" = "true" ]; then
+                echo "Updating backend manifest..."
+                sed -i 's|image: ${REGISTRY}/${PROJECT}/backend:.*|image: ${REGISTRY}/${PROJECT}/backend:${TAG}|g' ${BACKEND_MANIFEST_PATH}
+                git add ${BACKEND_MANIFEST_PATH}
+              fi
 
-              echo "--- Git Status ---"
-              git status
-              
-              # 6. 변경된 파일들을 Git에 추가, 커밋, 푸시합니다.
-              git add ${BACKEND_MANIFEST_PATH}
-              git add ${FRONTEND_MANIFEST_PATH}
-              
+              if [ "${FRONT_CHANGED}" = "true" ]; then
+                echo "Updating frontend manifest..."
+                sed -i 's|image: ${REGISTRY}/${PROJECT}/frontend:.*|image: ${REGISTRY}/${PROJECT}/frontend:${TAG}|g' ${FRONTEND_MANIFEST_PATH}
+                git add ${FRONTEND_MANIFEST_PATH}
+              fi
+
+              # 4. Staging된 파일이 있을 경우에만 커밋하고 푸시합니다.
               if ! git diff --staged --quiet; then
-                git commit -m "Deploy backend, frontend with tag ${TAG} [skip ci]"
+                git commit -m "Deploy tag ${TAG} [skip ci]"
                 git push origin HEAD
-                echo "🚀 Successfully pushed manifest changes back to the source repository."
+                echo "🚀 Successfully pushed manifest changes."
               else
-                echo "No changes in manifests to commit."
+                echo "No manifest changes to commit."
               fi
             """
           }
@@ -189,10 +201,17 @@ spec:
     }
   }
 
-  // 파이프라인 실행 후 작업
   post {
     always { cleanWs() }
-    success { echo "✅ CI/CD Pipeline successful. Deployed tag: ${env.TAG}" }
+    success {
+      script {
+        if (env.BACK_CHANGED == 'true' || env.FRONT_CHANGED == 'true') {
+          echo "✅ CI/CD successful. Deployed tag: ${env.TAG}"
+        } else {
+          echo "ℹ️ No changes detected. Build and deploy skipped."
+        }
+      }
+    }
     failure { echo "❌ CI/CD Pipeline failed." }
   }
 }
