@@ -83,15 +83,28 @@ spec:
           def range = "HEAD~1..HEAD"
           echo "[diff range] Using fixed range: ${range}"
 
-          // 셸에서 변경된 파일의 '줄 수'를 세고, 그 결과(숫자)만 가져옵니다.
-          def backChangeCount = sh(script: "git diff --name-only ${range} | grep '^backend/' | wc -l", returnStdout: true).trim()
-          def frontChangeCount = sh(script: "git diff --name-only ${range} | grep \"^${env.FRONT_CTX}/\" | wc -l", returnStdout: true).trim()
+          // 셸 스크립트 내에서 if문으로 직접 'true' 또는 'false' 문자열을 반환합니다.
+          def backChangedStr = sh(
+            script: """
+              set -e
+              count=\$(git diff --name-only ${range} | grep '^backend/' | wc -l)
+              if [ "\$count" -gt 0 ]; then echo "true"; else echo "false"; fi
+            """,
+            returnStdout: true
+          ).trim()
 
-          echo "Detected change counts -> backend: ${backChangeCount}, frontend: ${frontChangeCount}"
+          def frontChangedStr = sh(
+            script: """
+              set -e
+              count=\$(git diff --name-only ${range} | grep \"^${env.FRONT_CTX}/\" | wc -l)
+              if [ "\$count" -gt 0 ]; then echo "true"; else echo "false"; fi
+            """,
+            returnStdout: true
+          ).trim()
 
-          // 가져온 '줄 수(숫자)'가 0보다 큰지 비교합니다. 이 방식은 100% 신뢰할 수 있습니다.
-          env.BACK_CHANGED = (backChangeCount.toInteger() > 0)
-          env.FRONT_CHANGED = (frontChangeCount.toInteger() > 0)
+          // 셸이 반환한 'true'/'false' 문자열을 그대로 환경 변수에 할당합니다.
+          env.BACK_CHANGED = backChangedStr
+          env.FRONT_CHANGED = frontChangedStr
 
           echo "🧭 CHANGES → BACK_CHANGED=${env.BACK_CHANGED}, FRONT_CHANGED=${env.FRONT_CHANGED}"
         }
