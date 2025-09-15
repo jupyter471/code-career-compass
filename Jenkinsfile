@@ -64,9 +64,6 @@ spec:
       }
     }
 
-    // ===================================================================
-    // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 여기가 수정된 부분입니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
-    // ===================================================================
     stage('Detect changes and Create Flags') {
       steps {
         script {
@@ -89,20 +86,31 @@ spec:
         }
       }
     }
-    // ===================================================================
-    // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 여기가 수정된 부분입니다 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
-    // ===================================================================
 
+    // ===================================================================
+    // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 여기가 수정된 부분입니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
+    // ===================================================================
     stage('Harbor Auth') {
       when { expression { fileExists('BACK_CHANGED.flag') || fileExists('FRONT_CHANGED.flag') } }
       steps {
         container('kaniko') {
           withCredentials([usernamePassword(credentialsId: env.HARBOR_CRED_ID, usernameVariable: 'U', passwordVariable: 'P')]) {
-            sh 'set -e; mkdir -p /kaniko/.docker; echo \'{"auths":{"${REGISTRY}":{"auth":"$(echo -n "$U:$P" | base64)"}}}\' > /kaniko/.docker/config.json'
+            // 작은따옴표(') 대신 세 개의 큰따옴표(""")를 사용합니다.
+            sh """
+              set -e
+              mkdir -p /kaniko/.docker
+              echo '{"auths":{"${REGISTRY}":{"auth":"\$(echo -n "${U}:${P}" | base64)"}}}' > /kaniko/.docker/config.json
+              echo "--- /kaniko/.docker/config.json ---"
+              cat /kaniko/.docker/config.json
+              echo "---------------------------------"
+            """
           }
         }
       }
     }
+    // ===================================================================
+    // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 여기가 수정된 부분입니다 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+    // ===================================================================
 
     stage('Build & Push BACKEND') {
       when { expression { fileExists('BACK_CHANGED.flag') } }
@@ -180,7 +188,6 @@ spec:
 
   post {
     always {
-      // 파이프라인이 끝나면 생성된 플래그 파일을 정리합니다.
       sh "rm -f *.flag"
     }
     success {
