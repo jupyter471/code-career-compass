@@ -1,4 +1,5 @@
 pipeline {
+  // Kaniko를 실행하기 위한 기본 Pod 템플릿
   agent {
     kubernetes {
       yaml """
@@ -30,22 +31,46 @@ spec:
 
   options { timestamps(); ansiColor('xterm') }
 
+  // ===================================================================
+  // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 사용자 환경에 맞게 이 부분을 수정하세요 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
+  // ===================================================================
   environment {
+    // --- Harbor 레지스트리 정보 ---
     REGISTRY       = 'j13b101.p.ssafy.io:30443'
     PROJECT        = 'staging-myapp'
-    HARBOR_CRED_ID = 'harbor-cred-id'
-    TAG            = "${env.BUILD_NUMBER}"   // fallback
+    HARBOR_CRED_ID = 'harbor-cred-id' // Jenkins에 등록된 Harbor Credential ID
+
+    // --- Git 소스/매니페스트 리포지토리 정보 ---
+    // 현재 리포지토리에 Push 권한이 있는 Git Credential ID (Jenkins에 등록)
+    // Personal Access Token을 'Secret text' 타입으로 저장한 후 ID를 입력하세요.
+    SCM_GIT_CRED_ID = 'your-source-repo-git-cred-id' 
+
+    // --- 매니페스트 파일 경로 정보 ---
+    // 루트 디렉터리 기준 백엔드 배포 파일 경로
+    BACKEND_MANIFEST_PATH = 'manifests/backend-deployment.yaml'
+    // 루트 디렉터리 기준 프론트엔드 배포 파일 경로
+    FRONTEND_MANIFEST_PATH = 'manifests/frontend-deployment.yaml'
+
+    // --- 빌드 태그 (수정 불필요) ---
+    TAG            = "${env.BUILD_NUMBER}"
   }
+  // ===================================================================
+  // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 사용자 환경에 맞게 이 부분을 수정하세요 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+  // ===================================================================
 
   stages {
-    stage('Checkout') { steps { checkout scm } }
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
 
-    stage('Set TAG') {
+    stage('Set Unique TAG') {
       steps {
         script {
-          def sha7 = sh(script:"git rev-parse --short=7 HEAD || true", returnStdout:true).trim()
-          env.TAG = sha7 ? "dev-${sha7}" : "dev-${env.BUILD_NUMBER}"
-          echo "TAG=${env.TAG}"
+          def sha7 = sh(script:"git rev-parse --short=7 HEAD", returnStdout:true).trim()
+          env.TAG = sha7 ? "v${sha7}" : "build-${env.BUILD_NUMBER}"
+          echo "✅ Set Image TAG = ${env.TAG}"
         }
       }
     }
@@ -58,18 +83,9 @@ spec:
               set -e
               mkdir -p /kaniko/.docker
               cat > /kaniko/.docker/config.json <<EOF
-              {
-                "auths": {
-                  "${REGISTRY}": {
-                    "auth": "$(echo -n "$U:$P" | base64)",
-                    "username": "$U",
-                    "password": "$P"
-                  }
-                }
-              }
+              { "auths": { "${REGISTRY}": { "auth": "$(echo -n "$U:$P" | base64)" } } }
               EOF
-              echo "==== /kaniko/.docker/config.json ===="
-              cat /kaniko/.docker/config.json
+              echo "==== /kaniko/.docker/config.json created ===="
             '''
           }
         }
@@ -81,13 +97,8 @@ spec:
         container('kaniko') {
           sh '''
             set -euo pipefail
-            ls -al "${WORKSPACE}/backend"
-            test -f "${WORKSPACE}/backend/Dockerfile"
-
-            /kaniko/executor \
-              --verbosity=info \
-              --context "${WORKSPACE}/backend" \
-              --dockerfile "${WORKSPACE}/backend/Dockerfile" \
+            /kaniko/executor --verbosity=info \
+              --context "${WORKSPACE}/backend" --dockerfile "${WORKSPACE}/backend/Dockerfile" \
               --destination ${REGISTRY}/${PROJECT}/backend:${TAG} \
               --skip-tls-verify
           '''
@@ -95,24 +106,29 @@ spec:
       }
     }
 
-    // ▶ 프론트 경로 자동 탐지
-    stage('Resolve FRONTEND path') {
+    stage('Build & Push FRONTEND') {
       steps {
-        script {
-          def candidates = ['frontend', 'Jenkins/frontend', 'front/frontend', 'web', 'ui']
-          def found = candidates.find { fileExists("${it}/Dockerfile") }
-          if (!found) {
-            error "❌ Frontend Dockerfile not found. Checked: " + candidates.collect { it + '/Dockerfile' }
+        container('kaniko') {
+          script {
+            def candidates = ['frontend', 'Jenkins/frontend', 'front/frontend', 'web', 'ui']
+            def frontCtx = candidates.find { fileExists("${it}/Dockerfile") }
+            if (!frontCtx) { error "❌ Frontend Dockerfile not found." }
+            
+            sh """
+              set -euo pipefail
+              /kaniko/executor --verbosity=info \
+                --context "${WORKSPACE}/${frontCtx}" --dockerfile "${WORKSPACE}/${frontCtx}/Dockerfile" \
+                --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} \
+                --skip-tls-verify
+            """
           }
-          env.FRONT_CTX = found
-          env.FRONT_DOCKERFILE = "${found}/Dockerfile"
-          echo "✅ FRONT_CTX=${env.FRONT_CTX}, FRONT_DOCKERFILE=${env.FRONT_DOCKERFILE}"
         }
       }
     }
 
-    // ▶ 프론트: 새 파드에서 격리 실행 (체크아웃/인증 재수행)
-    stage('Build & Push FRONTEND (isolated pod)') {
+    // YAML 파일 업데이트 후 원래 리포지토리로 다시 Push하는 스테이지
+    stage('Update Manifests and Push to Git') {
+      // Git 명령어를 사용하기 위해 별도의 간단한 Pod를 사용합니다.
       agent {
         kubernetes {
           yaml """
@@ -120,75 +136,63 @@ apiVersion: v1
 kind: Pod
 spec:
   containers:
-  - name: kaniko
-    image: gcr.io/kaniko-project/executor:debug
-    command: ["/busybox/sh","-c"]
-    args: ["sleep 3600000"]
-    tty: true
-    resources:
-      requests:
-        cpu: "500m"
-        memory: "1Gi"
-      limits:
-        cpu: "2"
-        memory: "2Gi"
-    volumeMounts:
-    - name: docker-config
-      mountPath: /kaniko/.docker
-  volumes:
-  - name: docker-config
-    emptyDir: {}
+  - name: git-tools
+    image: alpine/git:latest
+    command: ["sleep"], args: ["3600000"], tty: true
 """
         }
       }
       steps {
-        // 새 파드라 워크스페이스 없음 → 다시 체크아웃
-        checkout scm
+        container('git-tools') {
+          // 1. Git Push를 위해 소스 코드를 다시 체크아웃합니다.
+          // (이 스테이지는 이전과 다른 Pod에서 실행되어 작업 공간이 비어있기 때문)
+          checkout scm
 
-        // 새 파드에 Harbor 인증 파일 다시 생성
-        container('kaniko') {
-          withCredentials([usernamePassword(credentialsId: env.HARBOR_CRED_ID, usernameVariable: 'U', passwordVariable: 'P')]) {
-            sh '''
-              set -e
-              mkdir -p /kaniko/.docker
-              cat > /kaniko/.docker/config.json <<EOF
-              {
-                "auths": {
-                  "${REGISTRY}": {
-                    "auth": "$(echo -n "$U:$P" | base64)",
-                    "username": "$U",
-                    "password": "$P"
-                  }
-                }
-              }
-              EOF
-              echo "[auth] frontend pod: config.json ready"
-            '''
+          // 2. Jenkins에 저장된 Git Credential을 사용하여 인증을 준비합니다.
+          withCredentials([string(credentialsId: env.SCM_GIT_CRED_ID, variable: 'GIT_TOKEN')]) {
+            
+            // 3. Git 커밋을 위한 사용자 정보를 설정합니다.
+            sh "git config --global user.email 'jenkins-ci@your-domain.com'"
+            sh "git config --global user.name 'Jenkins CI'"
+
+            // 4. Git 원격 URL에 토큰을 포함시켜 Push 권한을 얻습니다.
+            def repoUrl = sh(script: "git config --get remote.origin.url", returnStdout: true).trim()
+            repoUrl = repoUrl.replace("https://", "https://oauth2:${GIT_TOKEN}@")
+            sh "git remote set-url origin ${repoUrl}"
+            
+            sh """
+              set -ex
+              echo "Updating manifests with image tag: ${TAG}"
+              
+              # 5. 백엔드와 프론트엔드 Deployment YAML 파일의 이미지 태그를 변경합니다.
+              sed -i 's|image: ${REGISTRY}/${PROJECT}/backend:.*|image: ${REGISTRY}/${PROJECT}/backend:${TAG}|g' ${BACKEND_MANIFEST_PATH}
+              sed -i 's|image: ${REGISTRY}/${PROJECT}/frontend:.*|image: ${REGISTRY}/${PROJECT}/frontend:${TAG}|g' ${FRONTEND_MANIFEST_PATH}
+
+              echo "--- Git Status ---"
+              git status
+              
+              # 6. 변경된 파일들을 Git에 추가, 커밋, 푸시합니다.
+              git add ${BACKEND_MANIFEST_PATH}
+              git add ${FRONTEND_MANIFEST_PATH}
+              
+              if ! git diff --staged --quiet; then
+                git commit -m "Deploy backend, frontend with tag ${TAG} [skip ci]"
+                git push origin HEAD
+                echo "🚀 Successfully pushed manifest changes back to the source repository."
+              else
+                echo "No changes in manifests to commit."
+              fi
+            """
           }
-        }
-
-        // 프론트 빌드 & 푸시
-        container('kaniko') {
-          sh '''
-            set -euo pipefail
-            echo "[precheck] WORKSPACE=${WORKSPACE}"
-            ls -al "${WORKSPACE}/${FRONT_CTX}"
-            test -f "${WORKSPACE}/${FRONT_DOCKERFILE}"
-
-            /kaniko/executor \
-              --verbosity=debug \
-              --context "${WORKSPACE}/${FRONT_CTX}" \
-              --dockerfile "${WORKSPACE}/${FRONT_DOCKERFILE}" \
-              --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} \
-              --skip-tls-verify
-          '''
         }
       }
     }
   }
 
+  // 파이프라인 실행 후 작업
   post {
-    success { echo "✅ pushed: backend:${env.TAG}, frontend:${env.TAG}" }
-    failure { echo "❌ build failed" }
+    always { cleanWs() }
+    success { echo "✅ CI/CD Pipeline successful. Deployed tag: ${env.TAG}" }
+    failure { echo "❌ CI/CD Pipeline failed." }
   }
 }
