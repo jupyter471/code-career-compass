@@ -80,11 +80,9 @@ spec:
     stage('Detect changes') {
       steps {
         script {
-          // 불안정한 환경 변수 대신, 항상 현재 커밋과 그 부모를 비교하도록 고정합니다.
           def range = "HEAD~1..HEAD"
           echo "[diff range] Using fixed range: ${range}"
 
-          // 1. git diff로 변경된 전체 파일 목록을 가져오고, 로그에 명확히 출력합니다.
           def changedFiles = sh(script: "git diff --name-only ${range}", returnStdout: true).trim()
           echo "--- Detected Changed Files ---"
           if (changedFiles.isEmpty()) {
@@ -94,12 +92,23 @@ spec:
           }
           echo "----------------------------"
           
-          // 2. 파일 목록이 비어있지 않은 경우에만 리스트로 변환합니다.
           def fileList = changedFiles ? changedFiles.split('\n') : []
 
-          // 3. Groovy의 .any{} 기능을 사용하여 리스트에 특정 경로로 시작하는 파일이 있는지 확인합니다.
-          env.BACK_CHANGED = fileList.any { it.startsWith("backend/") }
-          env.FRONT_CHANGED = fileList.any { it.startsWith("${env.FRONT_CTX}/") }
+          // Jenkins에서 가장 안정적으로 동작하는 for 반복문으로 로직 변경
+          def backChanged = false
+          def frontChanged = false
+          for (String file in fileList) {
+            if (file.startsWith("backend/")) {
+              backChanged = true
+            }
+            if (file.startsWith("${env.FRONT_CTX}/")) {
+              frontChanged = true
+            }
+          }
+
+          // 최종 결과를 환경 변수에 할당 (boolean을 string으로 변환하여 할당)
+          env.BACK_CHANGED = backChanged.toString()
+          env.FRONT_CHANGED = frontChanged.toString()
 
           echo "🧭 CHANGES → BACK_CHANGED=${env.BACK_CHANGED}, FRONT_CHANGED=${env.FRONT_CHANGED}"
         }
