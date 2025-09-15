@@ -7,6 +7,7 @@ import Button from './components/Button.jsx';
 import AuthInput from './components/AuthInput.jsx';
 import SearchInput from './components/SearchInput.jsx';
 import CardExamples from './components/CardExamples.jsx';
+import DropdownExamples from './components/DropdownExamples.jsx';
 
 function App() {
   const [count, setCount] = useState(0);
@@ -175,6 +176,11 @@ function App() {
       {/* Card 컴포넌트 예시 */}
       <Box mt={16}>
         <CardExamples />
+      </Box>
+
+      {/* Dropdown 컴포넌트 예시 */}
+      <Box mt={16}>
+        <DropdownExamples />
       </Box>
     </>
   );
