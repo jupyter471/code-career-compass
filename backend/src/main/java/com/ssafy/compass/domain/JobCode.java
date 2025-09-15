@@ -12,8 +12,5 @@ public class JobCode {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private String name;
-
     private int code;
-
-    private String keyword;
 }

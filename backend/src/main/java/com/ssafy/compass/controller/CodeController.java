@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CodeController {
 
     private final CodeService codeService;
+
     @GetMapping("/job")
     public ResponseEntity<JobCodeResponse> getJobCode() {
         return ResponseEntity.ok(new JobCodeResponse(codeService.getAllJobCode()));
