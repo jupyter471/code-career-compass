@@ -80,14 +80,22 @@ spec:
     stage('Detect changes') {
       steps {
         script {
-          def range = sh(script: 'if [ -n "${GIT_PREVIOUS_SUCCESSFUL_COMMIT}" ]; then echo "${GIT_PREVIOUS_SUCCESSFUL_COMMIT}..HEAD"; else echo "$(git rev-parse HEAD~1)..HEAD"; fi', returnStdout: true).trim()
-          echo "[diff range] ${range}"
+          // 불안정한 환경 변수 대신, 항상 현재 커밋과 그 부모를 비교하도록 고정합니다.
+          def range = "HEAD~1..HEAD"
+          echo "[diff range] Using fixed range: ${range}"
 
-          // 1. git diff로 변경된 전체 파일 목록을 가져옵니다.
+          // 1. git diff로 변경된 전체 파일 목록을 가져오고, 로그에 명확히 출력합니다.
           def changedFiles = sh(script: "git diff --name-only ${range}", returnStdout: true).trim()
+          echo "--- Detected Changed Files ---"
+          if (changedFiles.isEmpty()) {
+            echo "(No files changed in this commit range)"
+          } else {
+            echo "${changedFiles}"
+          }
+          echo "----------------------------"
           
-          // 2. 파일 목록을 줄바꿈 기준으로 나누어 리스트로 만듭니다.
-          def fileList = changedFiles.split('\n')
+          // 2. 파일 목록이 비어있지 않은 경우에만 리스트로 변환합니다.
+          def fileList = changedFiles ? changedFiles.split('\n') : []
 
           // 3. Groovy의 .any{} 기능을 사용하여 리스트에 특정 경로로 시작하는 파일이 있는지 확인합니다.
           env.BACK_CHANGED = fileList.any { it.startsWith("backend/") }
