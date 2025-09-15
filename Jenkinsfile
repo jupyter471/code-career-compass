@@ -83,13 +83,15 @@ spec:
           def range = sh(script: 'if [ -n "${GIT_PREVIOUS_SUCCESSFUL_COMMIT}" ]; then echo "${GIT_PREVIOUS_SUCCESSFUL_COMMIT}..HEAD"; else echo "$(git rev-parse HEAD~1)..HEAD"; fi', returnStdout: true).trim()
           echo "[diff range] ${range}"
 
-          // 변경된 파일 목록을 가져옵니다. grep이 아무것도 찾지 못해도 오류를 내지 않도록 '|| true'를 추가합니다.
-          def backChanges = sh(script: "git diff --name-only ${range} | grep '^backend/' || true", returnStdout: true).trim()
-          def frontChanges = sh(script: "git diff --name-only ${range} | grep \"^${env.FRONT_CTX}/\" || true", returnStdout: true).trim()
+          // 1. git diff로 변경된 전체 파일 목록을 가져옵니다.
+          def changedFiles = sh(script: "git diff --name-only ${range}", returnStdout: true).trim()
+          
+          // 2. 파일 목록을 줄바꿈 기준으로 나누어 리스트로 만듭니다.
+          def fileList = changedFiles.split('\n')
 
-          // 파일 목록이 비어있지 않으면(변경이 있으면) true로 설정합니다.
-          env.BACK_CHANGED = (backChanges != '')
-          env.FRONT_CHANGED = (frontChanges != '')
+          // 3. Groovy의 .any{} 기능을 사용하여 리스트에 특정 경로로 시작하는 파일이 있는지 확인합니다.
+          env.BACK_CHANGED = fileList.any { it.startsWith("backend/") }
+          env.FRONT_CHANGED = fileList.any { it.startsWith("${env.FRONT_CTX}/") }
 
           echo "🧭 CHANGES → BACK_CHANGED=${env.BACK_CHANGED}, FRONT_CHANGED=${env.FRONT_CHANGED}"
         }
