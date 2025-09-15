@@ -9,7 +9,7 @@ spec:
   - name: kaniko
     image: gcr.io/kaniko-project/executor:debug
     command: ["/busybox/sh","-c"]
-    args: ["sleep 3600000"]
+    args: ["sleep", "3600000"]
     tty: true
     resources:
       requests:
@@ -134,6 +134,9 @@ spec:
       when { expression { env.BACK_CHANGED == 'true' || env.FRONT_CHANGED == 'true' } }
       agent {
         kubernetes {
+          // ===================================================================
+          // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 여기가 수정된 부분입니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
+          // ===================================================================
           yaml """
 apiVersion: v1
 kind: Pod
@@ -141,28 +144,26 @@ spec:
   containers:
   - name: git-tools
     image: alpine/git:latest
-    command: ["sleep"], args: ["3600000"], tty: true
+    command: ["sleep"]
+    args: ["3600000"]
+    tty: true
 """
+          // ===================================================================
+          // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 여기가 수정된 부분입니다 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+          // ===================================================================
         }
       }
       steps {
         container('git-tools') {
           checkout scm
           withCredentials([string(credentialsId: env.SCM_GIT_CRED_ID, variable: 'GIT_TOKEN')]) {
-            // ===================================================================
-            // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 여기가 수정된 부분입니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
-            // ===================================================================
             script {
-              // Git 커밋을 위한 사용자 정보를 설정합니다.
               sh "git config --global user.email 'jenkins-ci@your-domain.com'"
               sh "git config --global user.name 'Jenkins CI'"
-
-              // Git 원격 URL에 토큰을 포함시켜 Push 권한을 얻습니다.
               def repoUrl = sh(script: "git config --get remote.origin.url", returnStdout: true).trim()
               repoUrl = repoUrl.replace("https://", "https://oauth2:${GIT_TOKEN}@")
               sh "git remote set-url origin ${repoUrl}"
               
-              // YAML 파일을 수정하고 Push하는 셸 스크립트를 실행합니다.
               sh """
                 set -ex
                 echo "Updating manifests with image tag: ${TAG}"
@@ -188,9 +189,6 @@ spec:
                 fi
               """
             }
-            // ===================================================================
-            // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 여기가 수정된 부분입니다 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
-            // ===================================================================
           }
         }
       }
@@ -198,7 +196,9 @@ spec:
   }
 
   post {
-    always { cleanWs() }
+    always {
+      // cleanWs() // Workspace Cleanup 플러그인이 없다면 이 라인을 주석 처리하거나 삭제합니다.
+    }
     success {
       script {
         if (env.BACK_CHANGED == 'true' || env.FRONT_CHANGED == 'true') {
