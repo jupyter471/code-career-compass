@@ -9,7 +9,7 @@ function App() {
   const [palette, setPalette] = useState('primary');
   const [demoLoading, setDemoLoading] = useState(false);
   const [demoDisabled, setDemoDisabled] = useState(false);
-  // 임시 디버그
+  console.log('임시')
   return (
     <>
       <div>
