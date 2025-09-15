@@ -6,6 +6,8 @@ import './App.css';
 import Button from './components/Button.jsx';
 import AuthInput from './components/AuthInput.jsx';
 import SearchInput from './components/SearchInput.jsx';
+import CardExamples from './components/CardExamples.jsx';
+import DropdownExamples from './components/DropdownExamples.jsx';
 
 function App() {
   const [count, setCount] = useState(0);
@@ -170,6 +172,16 @@ function App() {
       </div>
 
       <p className="read-the-docs">Click on the Vite and React logos to learn more</p>
+
+      {/* Card 컴포넌트 예시 */}
+      <Box mt={16}>
+        <CardExamples />
+      </Box>
+
+      {/* Dropdown 컴포넌트 예시 */}
+      <Box mt={16}>
+        <DropdownExamples />
+      </Box>
     </>
   );
 }
