@@ -31,22 +31,13 @@ spec:
   options { timestamps(); ansiColor('xterm') }
 
   environment {
-    // --- Harbor 레지스트리 정보 ---
     REGISTRY       = 'j13b101.p.ssafy.io:30443'
     PROJECT        = 'staging-myapp'
     HARBOR_CRED_ID = 'harbor-cred-id'
-
-    // --- Git 소스/매니페스트 리포지토리 정보 ---
     SCM_GIT_CRED_ID = 'your-source-repo-git-cred-id'
-
-    // --- 매니페스트 파일 경로 정보 ---
     BACKEND_MANIFEST_PATH = 'manifests/backend-deployment.yaml'
     FRONTEND_MANIFEST_PATH = 'manifests/frontend-deployment.yaml'
-
-    // --- 내부 사용 변수 (수정 불필요) ---
     TAG            = "${env.BUILD_NUMBER}"
-    BACK_CHANGED   = 'false'
-    FRONT_CHANGED  = 'false'
   }
 
   stages {
@@ -69,7 +60,6 @@ spec:
           def found = candidates.find { fileExists("${it}/Dockerfile") }
           if (!found) { error "❌ Frontend Dockerfile not found." }
           env.FRONT_CTX = found
-          env.FRONT_DOCKERFILE = "${found}/Dockerfile"
         }
       }
     }
@@ -77,36 +67,25 @@ spec:
     // ===================================================================
     // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 여기가 수정된 부분입니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
     // ===================================================================
-    stage('Detect changes') {
+    stage('Detect changes and Create Flags') {
       steps {
         script {
           def range = "HEAD~1..HEAD"
           echo "[diff range] Using fixed range: ${range}"
 
-          // 셸 스크립트 내에서 if문으로 직접 'true' 또는 'false' 문자열을 반환합니다.
-          def backChangedStr = sh(
-            script: """
-              set -e
-              count=\$(git diff --name-only ${range} | grep '^backend/' | wc -l)
-              if [ "\$count" -gt 0 ]; then echo "true"; else echo "false"; fi
-            """,
-            returnStdout: true
-          ).trim()
+          def backChangeCount = sh(script: "git diff --name-only ${range} | grep -q '^backend/' && echo 1 || echo 0", returnStdout: true).trim()
+          def frontChangeCount = sh(script: "git diff --name-only ${range} | grep -q \"^${env.FRONT_CTX}/\" && echo 1 || echo 0", returnStdout: true).trim()
+          
+          echo "Detected change counts -> backend: ${backChangeCount}, frontend: ${frontChangeCount}"
 
-          def frontChangedStr = sh(
-            script: """
-              set -e
-              count=\$(git diff --name-only ${range} | grep \"^${env.FRONT_CTX}/\" | wc -l)
-              if [ "\$count" -gt 0 ]; then echo "true"; else echo "false"; fi
-            """,
-            returnStdout: true
-          ).trim()
-
-          // 셸이 반환한 'true'/'false' 문자열을 그대로 환경 변수에 할당합니다.
-          env.BACK_CHANGED = backChangedStr
-          env.FRONT_CHANGED = frontChangedStr
-
-          echo "🧭 CHANGES → BACK_CHANGED=${env.BACK_CHANGED}, FRONT_CHANGED=${env.FRONT_CHANGED}"
+          if (backChangeCount.toInteger() > 0) {
+            echo "Backend changes detected. Creating BACK_CHANGED.flag"
+            sh "touch BACK_CHANGED.flag"
+          }
+          if (frontChangeCount.toInteger() > 0) {
+            echo "Frontend changes detected. Creating FRONT_CHANGED.flag"
+            sh "touch FRONT_CHANGED.flag"
+          }
         }
       }
     }
@@ -115,51 +94,44 @@ spec:
     // ===================================================================
 
     stage('Harbor Auth') {
-      when { expression { env.BACK_CHANGED == 'true' || env.FRONT_CHANGED == 'true' } }
+      when { expression { fileExists('BACK_CHANGED.flag') || fileExists('FRONT_CHANGED.flag') } }
       steps {
         container('kaniko') {
           withCredentials([usernamePassword(credentialsId: env.HARBOR_CRED_ID, usernameVariable: 'U', passwordVariable: 'P')]) {
-            sh '''
-              set -e; mkdir -p /kaniko/.docker
-              echo '{"auths":{"${REGISTRY}":{"auth":"$(echo -n "$U:$P" | base64)"}}}' > /kaniko/.docker/config.json
-            '''
+            sh 'set -e; mkdir -p /kaniko/.docker; echo \'{"auths":{"${REGISTRY}":{"auth":"$(echo -n "$U:$P" | base64)"}}}\' > /kaniko/.docker/config.json'
           }
         }
       }
     }
 
     stage('Build & Push BACKEND') {
-      when { expression { env.BACK_CHANGED == 'true' } }
+      when { expression { fileExists('BACK_CHANGED.flag') } }
       steps {
         container('kaniko') {
           sh '''
-            set -euo pipefail
             /kaniko/executor --verbosity=info \
               --context "${WORKSPACE}/backend" --dockerfile "${WORKSPACE}/backend/Dockerfile" \
-              --destination ${REGISTRY}/${PROJECT}/backend:${TAG} \
-              --skip-tls-verify
+              --destination ${REGISTRY}/${PROJECT}/backend:${TAG} --skip-tls-verify
           '''
         }
       }
     }
 
     stage('Build & Push FRONTEND') {
-      when { expression { env.FRONT_CHANGED == 'true' } }
+      when { expression { fileExists('FRONT_CHANGED.flag') } }
       steps {
         container('kaniko') {
           sh '''
-            set -euo pipefail
             /kaniko/executor --verbosity=info \
-              --context "${WORKSPACE}/${FRONT_CTX}" --dockerfile "${WORKSPACE}/${FRONT_DOCKERFILE}" \
-              --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} \
-              --skip-tls-verify
+              --context "${WORKSPACE}/${FRONT_CTX}" --dockerfile "${WORKSPACE}/${FRONT_CTX}/Dockerfile" \
+              --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} --skip-tls-verify
           '''
         }
       }
     }
 
     stage('Update Manifests and Push to Git') {
-      when { expression { env.BACK_CHANGED == 'true' || env.FRONT_CHANGED == 'true' } }
+      when { expression { fileExists('BACK_CHANGED.flag') || fileExists('FRONT_CHANGED.flag') } }
       agent {
         kubernetes {
           yaml """
@@ -169,9 +141,7 @@ spec:
   containers:
   - name: git-tools
     image: alpine/git:latest
-    command: ["sleep"]
-    args: ["3600000"]
-    tty: true
+    command: ["sleep"], args: ["3600000"], tty: true
 """
         }
       }
@@ -186,28 +156,19 @@ spec:
               repoUrl = repoUrl.replace("https://", "https://oauth2:${GIT_TOKEN}@")
               sh "git remote set-url origin ${repoUrl}"
               
+              if (fileExists('BACK_CHANGED.flag')) {
+                sh "sed -i 's|image: ${REGISTRY}/${PROJECT}/backend:.*|image: ${REGISTRY}/${PROJECT}/backend:${TAG}|g' ${BACKEND_MANIFEST_PATH}"
+                sh "git add ${BACKEND_MANIFEST_PATH}"
+              }
+              if (fileExists('FRONT_CHANGED.flag')) {
+                sh "sed -i 's|image: ${REGISTRY}/${PROJECT}/frontend:.*|image: ${REGISTRY}/${PROJECT}/frontend:${TAG}|g' ${FRONTEND_MANIFEST_PATH}"
+                sh "git add ${FRONTEND_MANIFEST_PATH}"
+              }
+
               sh """
-                set -ex
-                echo "Updating manifests with image tag: ${TAG}"
-                
-                if [ "${BACK_CHANGED}" = "true" ]; then
-                  echo "Updating backend manifest..."
-                  sed -i 's|image: ${REGISTRY}/${PROJECT}/backend:.*|image: ${REGISTRY}/${PROJECT}/backend:${TAG}|g' ${BACKEND_MANIFEST_PATH}
-                  git add ${BACKEND_MANIFEST_PATH}
-                fi
-
-                if [ "${FRONT_CHANGED}" = "true" ]; then
-                  echo "Updating frontend manifest..."
-                  sed -i 's|image: ${REGISTRY}/${PROJECT}/frontend:.*|image: ${REGISTRY}/${PROJECT}/frontend:${TAG}|g' ${FRONTEND_MANIFEST_PATH}
-                  git add ${FRONTEND_MANIFEST_PATH}
-                fi
-
                 if ! git diff --staged --quiet; then
                   git commit -m "Deploy tag ${TAG} [skip ci]"
                   git push origin HEAD
-                  echo "🚀 Successfully pushed manifest changes."
-                else
-                  echo "No manifest changes to commit."
                 fi
               """
             }
@@ -218,9 +179,13 @@ spec:
   }
 
   post {
+    always {
+      // 파이프라인이 끝나면 생성된 플래그 파일을 정리합니다.
+      sh "rm -f *.flag"
+    }
     success {
       script {
-        if (env.BACK_CHANGED == 'true' || env.FRONT_CHANGED == 'true') {
+        if (fileExists('BACK_CHANGED.flag') || fileExists('FRONT_CHANGED.flag')) {
           echo "✅ CI/CD successful. Deployed tag: ${env.TAG}"
         } else {
           echo "ℹ️ No changes detected. Build and deploy skipped."
