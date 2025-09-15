@@ -19,7 +19,6 @@ const Dropdown = ({
   // 스타일링
   width = '100%',
   maxHeight = '200px',
-  borderRadius = 'lg',
   bg = 'white',
   borderColor = 'neutral.blueGray',
 
@@ -33,16 +32,13 @@ const Dropdown = ({
   ...rest
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
   const dropdownRef = useRef(null);
-  const searchRef = useRef(null);
 
   // 외부 클릭 감지
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsOpen(false);
-        setSearchTerm('');
       }
     };
 
@@ -50,10 +46,8 @@ const Dropdown = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // 검색 필터링
-  const filteredOptions = options.filter((option) =>
-    option.label.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
+  // 모든 옵션들 (검색 기능 제거)
+  const filteredOptions = options;
 
   // 선택된 값들
   const selectedValues = Array.isArray(value) ? value : value ? [value] : [];
@@ -71,7 +65,6 @@ const Dropdown = ({
     } else {
       onChange?.(optionValue);
       setIsOpen(false);
-      setSearchTerm('');
     }
   };
 
@@ -96,11 +89,6 @@ const Dropdown = ({
   const toggleDropdown = () => {
     if (isDisabled) return;
     setIsOpen(!isOpen);
-    if (!isOpen) {
-      setTimeout(() => searchRef.current?.focus(), 100);
-    } else {
-      setSearchTerm('');
-    }
   };
 
   // 헤더 텍스트 생성
@@ -173,10 +161,9 @@ const Dropdown = ({
 
       {/* 드롭다운 헤더 */}
       <Box
-        bg={bg}
-        border="1px solid"
+        bg="transparent"
+        borderBottom="1px solid"
         borderColor={isOpen ? 'primary.9' : borderColor}
-        borderRadius={borderRadius}
         p={3}
         cursor={isDisabled ? 'not-allowed' : 'pointer'}
         onClick={toggleDropdown}
@@ -186,16 +173,9 @@ const Dropdown = ({
       >
         <HStack justify="space-between" align="center">
           <Box flex={1} minWidth={0}>
-            {headerText ? (
-              <VStack spacing={1} align="flex-start">
-                <Text fontSize="sm" fontWeight="medium" color="font.darkNavy">
-                  {getHeaderText()}
-                </Text>
-                {selectedOptions.length > 0 && <Box width="100%">{renderSelectedItems()}</Box>}
-              </VStack>
-            ) : (
-              renderSelectedItems()
-            )}
+            <Text fontSize="sm" fontWeight="medium" color="font.darkNavy">
+              {getHeaderText()}
+            </Text>
           </Box>
 
           <HStack spacing={2}>
@@ -216,7 +196,7 @@ const Dropdown = ({
 
             {/* 화살표 아이콘 */}
             <Box
-              transform={isOpen ? 'rotate(180deg)' : 'rotate(0deg)'}
+              transform={isOpen ? 'rotate(0deg)' : 'rotate(180deg)'}
               transition="transform 0.2s ease-in-out"
               fontSize="sm"
               color="font.purpleGray"
@@ -235,36 +215,12 @@ const Dropdown = ({
           left={0}
           right={0}
           bg={bg}
-          border="1px solid"
-          borderColor="neutral.blueGray"
-          borderRadius={borderRadius}
           shadow="0 4px 12px rgba(0, 0, 0, 0.1)"
           zIndex={1000}
           mt={1}
           maxHeight={maxHeight}
           overflow="hidden"
         >
-          {/* 검색 입력 (옵션이 많을 때) */}
-          {options.length > 10 && (
-            <Box p={2} borderBottom="1px solid" borderColor="gray.200">
-              <input
-                ref={searchRef}
-                type="text"
-                placeholder="검색..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '8px 12px',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '6px',
-                  fontSize: '14px',
-                  outline: 'none',
-                }}
-              />
-            </Box>
-          )}
-
           {/* 옵션 목록 */}
           <Box maxHeight={maxHeight} overflowY="auto">
             {filteredOptions.length === 0 ? (
@@ -274,38 +230,54 @@ const Dropdown = ({
                 </Text>
               </Box>
             ) : (
-              <VStack spacing={0} align="stretch">
-                {filteredOptions.map((option, index) => {
-                  const isSelected = selectedValues.includes(option.value);
+              <Box p={3}>
+                <Box
+                  display="grid"
+                  gridTemplateColumns="repeat(auto-fit, minmax(120px, 1fr))"
+                  gap={2}
+                >
+                  {filteredOptions.map((option) => {
+                    const isSelected = selectedValues.includes(option.value);
 
-                  return (
-                    <Box
-                      key={option.value}
-                      p={3}
-                      cursor="pointer"
-                      bg={isSelected ? 'primary.9' : 'transparent'}
-                      color={isSelected ? 'white' : 'font.darkNavy'}
-                      _hover={{
-                        bg: isSelected ? 'primary.10' : 'font.offWhite',
-                      }}
-                      onClick={() => toggleOption(option.value)}
-                      borderBottom={index < filteredOptions.length - 1 ? '1px solid' : 'none'}
-                      borderColor="gray.100"
-                    >
-                      {renderOption ? (
-                        renderOption(option, isSelected)
-                      ) : (
-                        <HStack justify="space-between" align="center">
-                          <Text fontSize="sm">{option.label}</Text>
-                          {isSelected && <Text fontSize="sm">✓</Text>}
-                        </HStack>
-                      )}
-                    </Box>
-                  );
-                })}
-              </VStack>
+                    return (
+                      <Box
+                        key={option.value}
+                        p={2}
+                        cursor="pointer"
+                        bg={isSelected ? 'primary.9' : 'white'}
+                        color={isSelected ? 'white' : 'font.darkNavy'}
+                        border="1px solid"
+                        borderColor={isSelected ? 'primary.9' : 'gray.200'}
+                        borderRadius="md"
+                        textAlign="center"
+                        fontSize="xs"
+                        fontWeight="medium"
+                        _hover={{
+                          bg: isSelected ? 'primary.10' : 'font.offWhite',
+                          borderColor: isSelected ? 'primary.10' : 'primary.9',
+                        }}
+                        onClick={() => toggleOption(option.value)}
+                        transition="all 0.2s ease-in-out"
+                      >
+                        {renderOption ? (
+                          renderOption(option, isSelected)
+                        ) : (
+                          <Text>{option.label}</Text>
+                        )}
+                      </Box>
+                    );
+                  })}
+                </Box>
+              </Box>
             )}
           </Box>
+        </Box>
+      )}
+
+      {/* 선택된 항목들 (드롭다운 외부 하단) */}
+      {selectedOptions.length > 0 && (
+        <Box mt={2} p={3} bg="font.offWhite" borderRadius="md">
+          {renderSelectedItems()}
         </Box>
       )}
     </Box>
