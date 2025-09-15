@@ -1,11 +1,15 @@
 pipeline {
   agent {
     kubernetes {
+      // ===================================================================
+      // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 여기가 수정된 부분입니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
+      // ===================================================================
       yaml """
 apiVersion: v1
 kind: Pod
 spec:
-- name: kaniko
+  containers:
+  - name: kaniko
     image: gcr.io/kaniko-project/executor:debug
     command: ["/busybox/sh", "-c"]
     args: ["sleep 3600000"]
@@ -24,6 +28,9 @@ spec:
   - name: docker-config
     emptyDir: {}
 """
+      // ===================================================================
+      // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 여기가 수정된 부분입니다 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+      // ===================================================================
     }
   }
 
@@ -67,72 +74,49 @@ spec:
       steps {
         script {
           def range = "HEAD~1..HEAD"
-          echo "[diff range] Using fixed range: ${range}"
-
           def backChangeCount = sh(script: "git diff --name-only ${range} | grep -q '^backend/' && echo 1 || echo 0", returnStdout: true).trim()
           def frontChangeCount = sh(script: "git diff --name-only ${range} | grep -q \"^${env.FRONT_CTX}/\" && echo 1 || echo 0", returnStdout: true).trim()
           
-          echo "Detected change counts -> backend: ${backChangeCount}, frontend: ${frontChangeCount}"
-
           if (backChangeCount.toInteger() > 0) {
             echo "Backend changes detected. Creating BACK_CHANGED.flag"
-            sh "touch BACK_CHANGED.flag"
+            writeFile file: 'BACK_CHANGED.flag', text: ''
           }
           if (frontChangeCount.toInteger() > 0) {
             echo "Frontend changes detected. Creating FRONT_CHANGED.flag"
-            sh "touch FRONT_CHANGED.flag"
+            writeFile file: 'FRONT_CHANGED.flag', text: ''
           }
         }
       }
     }
 
-    // ===================================================================
-    // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 여기가 수정된 부분입니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
-    // ===================================================================
     stage('Harbor Auth') {
       when { expression { fileExists('BACK_CHANGED.flag') || fileExists('FRONT_CHANGED.flag') } }
       steps {
         container('kaniko') {
           withCredentials([usernamePassword(credentialsId: env.HARBOR_CRED_ID, usernameVariable: 'U', passwordVariable: 'P')]) {
-            // 가장 확실한 셸 스크립트 방식으로 변경합니다.
             sh """
               set -e
               mkdir -p /kaniko/.docker
-              
-              # 1. Base64 인코딩된 인증 문자열을 변수에 저장
               AUTH=\$(echo -n "${U}:${P}" | base64)
-              
-              # 2. cat과 హి어 도큐먼트(Here Document)를 사용하여 JSON 파일을 생성
               cat > /kaniko/.docker/config.json << EOF
               {
                 "auths": {
-                  "${REGISTRY}": {
-                    "auth": "\$AUTH"
-                  }
+                  "${REGISTRY}": { "auth": "\$AUTH" }
                 }
               }
               EOF
-
-              echo "--- /kaniko/.docker/config.json created ---"
-              cat /kaniko/.docker/config.json
-              echo "----------------------------------------"
             """
           }
         }
       }
     }
-    // ===================================================================
-    // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 여기가 수정된 부분입니다 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
-    // ===================================================================
 
     stage('Build & Push BACKEND') {
       when { expression { fileExists('BACK_CHANGED.flag') } }
       steps {
         container('kaniko') {
           sh '''
-            /kaniko/executor --verbosity=info \
-              --context "${WORKSPACE}/backend" --dockerfile "${WORKSPACE}/backend/Dockerfile" \
-              --destination ${REGISTRY}/${PROJECT}/backend:${TAG} --skip-tls-verify
+            /kaniko/executor --verbosity=info --context "${WORKSPACE}/backend" --dockerfile "${WORKSPACE}/backend/Dockerfile" --destination ${REGISTRY}/${PROJECT}/backend:${TAG} --skip-tls-verify
           '''
         }
       }
@@ -143,9 +127,7 @@ spec:
       steps {
         container('kaniko') {
           sh '''
-            /kaniko/executor --verbosity=info \
-              --context "${WORKSPACE}/${FRONT_CTX}" --dockerfile "${WORKSPACE}/${FRONT_CTX}/Dockerfile" \
-              --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} --skip-tls-verify
+            /kaniko/executor --verbosity=info --context "${WORKSPACE}/${FRONT_CTX}" --dockerfile "${WORKSPACE}/${FRONT_CTX}/Dockerfile" --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} --skip-tls-verify
           '''
         }
       }
@@ -199,21 +181,24 @@ spec:
     }
   }
 
+  // ===================================================================
+  // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 여기가 수정된 부분입니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
+  // ===================================================================
   post {
     always {
-      sh "rm -f *.flag"
-    }
-    success {
-      script {
-        if (fileExists('BACK_CHANGED.flag') || fileExists('FRONT_CHANGED.flag')) {
-          echo "✅ CI/CD successful. Deployed tag: ${env.TAG}"
-        } else {
-          echo "ℹ️ No changes detected. Build and deploy skipped."
-        }
+      // sh, fileExists와 같은 스텝을 사용하려면 node 컨텍스트가 필요합니다.
+      node('kaniko') {
+        deleteDir() // cleanWs() 대신 작업 공간을 정리하는 더 확실한 방법
       }
     }
+    success {
+      echo "✅ CI/CD Pipeline finished with SUCCESS status."
+    }
     failure {
-      echo "❌ CI/CD Pipeline failed."
+      echo "❌ CI/CD Pipeline finished with FAILURE status."
     }
   }
+  // ===================================================================
+  // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 여기가 수정된 부분입니다 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+  // ===================================================================
 }
