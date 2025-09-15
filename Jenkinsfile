@@ -34,7 +34,7 @@ spec:
     REGISTRY       = 'j13b101.p.ssafy.io:30443'
     PROJECT        = 'staging-myapp'
     HARBOR_CRED_ID = 'harbor-cred-id'
-    SCM_GIT_CRED_ID = 'your-source-repo-git-cred-id'
+    SCM_GIT_CRED_ID = 'your-source-repo-git-cred-id' // GitLab Push 권한이 있는 토큰 Credential ID
     BACKEND_MANIFEST_PATH = 'manifests/backend-deployment.yaml'
     FRONTEND_MANIFEST_PATH = 'manifests/frontend-deployment.yaml'
     TAG            = "${env.BUILD_NUMBER}"
@@ -103,9 +103,7 @@ spec:
       when { expression { fileExists('BACK_CHANGED.flag') } }
       steps {
         container('kaniko') {
-          sh '''
-            /kaniko/executor --verbosity=info --context "${WORKSPACE}/backend" --dockerfile "${WORKSPACE}/backend/Dockerfile" --destination ${REGISTRY}/${PROJECT}/backend:${TAG} --skip-tls-verify
-          '''
+          sh ' /kaniko/executor --verbosity=info --context "${WORKSPACE}/backend" --dockerfile "${WORKSPACE}/backend/Dockerfile" --destination ${REGISTRY}/${PROJECT}/backend:${TAG} --skip-tls-verify '
         }
       }
     }
@@ -114,9 +112,7 @@ spec:
       when { expression { fileExists('FRONT_CHANGED.flag') } }
       steps {
         container('kaniko') {
-          sh '''
-            /kaniko/executor --verbosity=info --context "${WORKSPACE}/${FRONT_CTX}" --dockerfile "${WORKSPACE}/${FRONT_CTX}/Dockerfile" --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} --skip-tls-verify
-          '''
+          sh ' /kaniko/executor --verbosity=info --context "${WORKSPACE}/${FRONT_CTX}" --dockerfile "${WORKSPACE}/${FRONT_CTX}/Dockerfile" --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} --skip-tls-verify '
         }
       }
     }
@@ -143,28 +139,47 @@ spec:
       }
       steps {
         container('git-tools') {
+          // 1. 소스 코드를 다시 체크아웃합니다.
           checkout scm
+          
+          // 2. Git Push를 위한 인증 정보를 설정합니다.
           withCredentials([string(credentialsId: env.SCM_GIT_CRED_ID, variable: 'GIT_TOKEN')]) {
             script {
               sh "git config --global user.email 'jenkins-ci@your-domain.com'"
               sh "git config --global user.name 'Jenkins CI'"
-              def repoUrl = sh(script: "git config --get remote.origin.url", returnStdout: true).trim()
-              repoUrl = repoUrl.replace("https://", "https://oauth2:${GIT_TOKEN}@")
-              sh "git remote set-url origin ${repoUrl}"
               
+              // 3. Git 원격 URL에 인증 토큰을 삽입합니다.
+              def remoteUrl = sh(returnStdout: true, script: 'git config --get remote.origin.url').trim()
+              def authUrl = remoteUrl.replace("https://", "https://oauth2:${GIT_TOKEN}@")
+              sh "git remote set-url origin ${authUrl}"
+              
+              // 4. YAML 파일 수정
               if (fileExists('BACK_CHANGED.flag')) {
-                sh "sed -i 's|image: ${REGISTRY}/${PROJECT}/backend:.*|image: ${REGISTRY}/${PROJECT}/backend:${TAG}|g' ${BACKEND_MANIFEST_PATH}"
-                sh "git add ${BACKEND_MANIFEST_PATH}"
+                  echo "Updating backend manifest..."
+                  sh "sed -i 's|image: ${REGISTRY}/${PROJECT}/backend:.*|image: ${REGISTRY}/${PROJECT}/backend:${TAG}|g' ${BACKEND_MANIFEST_PATH}"
               }
               if (fileExists('FRONT_CHANGED.flag')) {
-                sh "sed -i 's|image: ${REGISTRY}/${PROJECT}/frontend:.*|image: ${REGISTRY}/${PROJECT}/frontend:${TAG}|g' ${FRONTEND_MANIFEST_PATH}"
-                sh "git add ${FRONTEND_MANIFEST_PATH}"
+                  echo "Updating frontend manifest..."
+                  sh "sed -i 's|image: ${REGISTRY}/${PROJECT}/frontend:.*|image: ${REGISTRY}/${PROJECT}/frontend:${TAG}|g' ${FRONTEND_MANIFEST_PATH}"
               }
-
+              
+              // 5. 변경 사항을 확인하고, 있을 경우에만 커밋 및 푸시합니다.
               sh """
+                set -e
+                echo "--- Checking for git changes ---"
+                git status
+                
+                # 'git add'는 변경된 파일이 없으면 오류를 내지 않으므로 안전합니다.
+                git add ${BACKEND_MANIFEST_PATH} ${FRONTEND_MANIFEST_PATH}
+                
+                # Staging 영역에 변경 사항이 있는지 확인
                 if ! git diff --staged --quiet; then
-                  git commit -m "Deploy tag ${TAG} [skip ci]"
+                  echo "Changes detected, committing and pushing..."
+                  git commit -m "Update image tag to ${TAG} [skip ci]"
                   git push origin HEAD
+                  echo "🚀 Successfully pushed manifest changes."
+                else
+                  echo "No manifest changes to commit, skipping push."
                 fi
               """
             }
