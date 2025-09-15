@@ -34,9 +34,6 @@ spec:
     REGISTRY       = 'j13b101.p.ssafy.io:30443'
     PROJECT        = 'staging-myapp'
     HARBOR_CRED_ID = 'harbor-cred-id'
-    SCM_GIT_CRED_ID = 'your-source-repo-git-cred-id' // GitLab Push 권한이 있는 토큰 Credential ID
-    BACKEND_MANIFEST_PATH = 'manifests/backend-deployment.yaml'
-    FRONTEND_MANIFEST_PATH = 'manifests/frontend-deployment.yaml'
     TAG            = "${env.BUILD_NUMBER}"
   }
 
@@ -47,7 +44,9 @@ spec:
       steps {
         script {
           def sha7 = sh(script:"git rev-parse --short=7 HEAD", returnStdout:true).trim()
-          env.TAG = sha7 ? "v${sha7}" : "build-${env.BUILD_NUMBER}"
+          // Image Updater가 숫자나 버전으로 된 태그를 더 잘 인식하므로, v 대신 빌드 번호를 사용합니다.
+          // 또는 Git 태그를 사용하는 것이 더 좋습니다. 여기서는 간단히 빌드 번호를 사용합니다.
+          env.TAG = "build-${env.BUILD_NUMBER}-${sha7}"
           echo "✅ Set Image TAG = ${env.TAG}"
         }
       }
@@ -117,79 +116,7 @@ spec:
       }
     }
 
-    // ===================================================================
-    // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 여기가 수정된 부분입니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
-    // ===================================================================
-    stage('Update Manifests and Push to Git') {
-      when { expression { fileExists('BACK_CHANGED.flag') || fileExists('FRONT_CHANGED.flag') } }
-      agent {
-        kubernetes {
-          yaml """
-apiVersion: v1
-kind: Pod
-spec:
-  containers:
-  - name: git-tools
-    image: alpine/git:latest
-    command: ["sleep"]
-    args: ["3600000"]
-    tty: true
-"""
-        }
-      }
-      steps {
-        container('git-tools') {
-          // 1. 소스 코드를 다시 체크아웃합니다.
-          checkout scm
-          
-          // 2. Git Push를 위한 인증 정보를 설정합니다.
-          withCredentials([string(credentialsId: env.SCM_GIT_CRED_ID, variable: 'GIT_TOKEN')]) {
-            script {
-              sh "git config --global user.email 'jenkins-ci@your-domain.com'"
-              sh "git config --global user.name 'Jenkins CI'"
-              
-              // 3. Git 원격 URL에 인증 토큰을 삽입합니다.
-              def remoteUrl = sh(returnStdout: true, script: 'git config --get remote.origin.url').trim()
-              def authUrl = remoteUrl.replace("https://", "https://oauth2:${GIT_TOKEN}@")
-              sh "git remote set-url origin ${authUrl}"
-              
-              // 4. YAML 파일 수정
-              if (fileExists('BACK_CHANGED.flag')) {
-                  echo "Updating backend manifest..."
-                  sh "sed -i 's|image: ${REGISTRY}/${PROJECT}/backend:.*|image: ${REGISTRY}/${PROJECT}/backend:${TAG}|g' ${BACKEND_MANIFEST_PATH}"
-              }
-              if (fileExists('FRONT_CHANGED.flag')) {
-                  echo "Updating frontend manifest..."
-                  sh "sed -i 's|image: ${REGISTRY}/${PROJECT}/frontend:.*|image: ${REGISTRY}/${PROJECT}/frontend:${TAG}|g' ${FRONTEND_MANIFEST_PATH}"
-              }
-              
-              // 5. 변경 사항을 확인하고, 있을 경우에만 커밋 및 푸시합니다.
-              sh """
-                set -e
-                echo "--- Checking for git changes ---"
-                git status
-                
-                # 'git add'는 변경된 파일이 없으면 오류를 내지 않으므로 안전합니다.
-                git add ${BACKEND_MANIFEST_PATH} ${FRONTEND_MANIFEST_PATH}
-                
-                # Staging 영역에 변경 사항이 있는지 확인
-                if ! git diff --staged --quiet; then
-                  echo "Changes detected, committing and pushing..."
-                  git commit -m "Update image tag to ${TAG} [skip ci]"
-                  git push origin HEAD
-                  echo "🚀 Successfully pushed manifest changes."
-                else
-                  echo "No manifest changes to commit, skipping push."
-                fi
-              """
-            }
-          }
-        }
-      }
-    }
-    // ===================================================================
-    // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 여기가 수정된 부분입니다 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
-    // ===================================================================
+    // 'Update Manifests and Push to Git' 스테이지는 완전히 삭제되었습니다.
   }
 
   post {
@@ -197,10 +124,10 @@ spec:
       deleteDir()
     }
     success {
-      echo "✅ CI/CD Pipeline finished with SUCCESS status."
+      echo "✅ CI/CD Pipeline finished successfully."
     }
     failure {
-      echo "❌ CI/CD Pipeline finished with FAILURE status."
+      echo "❌ CI/CD Pipeline failed."
     }
   }
 }
