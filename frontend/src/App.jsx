@@ -84,7 +84,18 @@ function HomeDemo() {
         <button onClick={() => setCount((c) => c + 1)}>count is {count}</button>
         <p>Edit <code>src/App.jsx</code> and save to test HMR</p>
       </div>
+
       <p className="read-the-docs">Click on the Vite and React logos to learn more</p>
+
+      {/* Card 컴포넌트 예시 */}
+      <Box mt={16}>
+        <CardExamples />
+      </Box>
+
+      {/* Dropdown 컴포넌트 예시 */}
+      <Box mt={16}>
+        <DropdownExamples />
+      </Box>
     </>
   );
 }
