@@ -1,9 +1,6 @@
 pipeline {
   agent {
     kubernetes {
-      // ===================================================================
-      // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 여기가 수정된 부분입니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
-      // ===================================================================
       yaml """
 apiVersion: v1
 kind: Pod
@@ -28,9 +25,6 @@ spec:
   - name: docker-config
     emptyDir: {}
 """
-      // ===================================================================
-      // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 여기가 수정된 부분입니다 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
-      // ===================================================================
     }
   }
 
@@ -78,11 +72,9 @@ spec:
           def frontChangeCount = sh(script: "git diff --name-only ${range} | grep -q \"^${env.FRONT_CTX}/\" && echo 1 || echo 0", returnStdout: true).trim()
           
           if (backChangeCount.toInteger() > 0) {
-            echo "Backend changes detected. Creating BACK_CHANGED.flag"
             writeFile file: 'BACK_CHANGED.flag', text: ''
           }
           if (frontChangeCount.toInteger() > 0) {
-            echo "Frontend changes detected. Creating FRONT_CHANGED.flag"
             writeFile file: 'FRONT_CHANGED.flag', text: ''
           }
         }
@@ -99,11 +91,7 @@ spec:
               mkdir -p /kaniko/.docker
               AUTH=\$(echo -n "${U}:${P}" | base64)
               cat > /kaniko/.docker/config.json << EOF
-              {
-                "auths": {
-                  "${REGISTRY}": { "auth": "\$AUTH" }
-                }
-              }
+              { "auths": { "${REGISTRY}": { "auth": "\$AUTH" } } }
               EOF
             """
           }
@@ -186,13 +174,18 @@ spec:
   // ===================================================================
   post {
     always {
-      // sh, fileExists와 같은 스텝을 사용하려면 node 컨텍스트가 필요합니다.
-      node('kaniko') {
-        deleteDir() // cleanWs() 대신 작업 공간을 정리하는 더 확실한 방법
-      }
+      // 파이프라인이 끝날 때 작업 공간을 정리합니다.
+      // node('kaniko') 대신 agent none을 사용하고 deleteDir()을 호출합니다.
+      // 또는 Kubernetes 환경에서는 cleanWs() 플러그인 사용을 권장합니다.
+      // 여기서는 가장 간단하게 deleteDir()을 사용합니다.
+      deleteDir()
     }
     success {
-      echo "✅ CI/CD Pipeline finished with SUCCESS status."
+      script {
+        // fileExists는 node 컨텍스트가 필요하므로 post 블록에서는 사용할 수 없습니다.
+        // 대신 빌드가 성공적으로 끝났다는 일반적인 메시지를 출력합니다.
+        echo "✅ CI/CD Pipeline finished with SUCCESS status."
+      }
     }
     failure {
       echo "❌ CI/CD Pipeline finished with FAILURE status."
