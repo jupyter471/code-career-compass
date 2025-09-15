@@ -83,32 +83,15 @@ spec:
           def range = "HEAD~1..HEAD"
           echo "[diff range] Using fixed range: ${range}"
 
-          def changedFiles = sh(script: "git diff --name-only ${range}", returnStdout: true).trim()
-          echo "--- Detected Changed Files ---"
-          if (changedFiles.isEmpty()) {
-            echo "(No files changed in this commit range)"
-          } else {
-            echo "${changedFiles}"
-          }
-          echo "----------------------------"
-          
-          def fileList = changedFiles ? changedFiles.split('\n') : []
+          // 셸에서 변경된 파일의 '줄 수'를 세고, 그 결과(숫자)만 가져옵니다.
+          def backChangeCount = sh(script: "git diff --name-only ${range} | grep '^backend/' | wc -l", returnStdout: true).trim()
+          def frontChangeCount = sh(script: "git diff --name-only ${range} | grep \"^${env.FRONT_CTX}/\" | wc -l", returnStdout: true).trim()
 
-          // Jenkins에서 가장 안정적으로 동작하는 for 반복문으로 로직 변경
-          def backChanged = false
-          def frontChanged = false
-          for (String file in fileList) {
-            if (file.startsWith("backend/")) {
-              backChanged = true
-            }
-            if (file.startsWith("${env.FRONT_CTX}/")) {
-              frontChanged = true
-            }
-          }
+          echo "Detected change counts -> backend: ${backChangeCount}, frontend: ${frontChangeCount}"
 
-          // 최종 결과를 환경 변수에 할당 (boolean을 string으로 변환하여 할당)
-          env.BACK_CHANGED = backChanged.toString()
-          env.FRONT_CHANGED = frontChanged.toString()
+          // 가져온 '줄 수(숫자)'가 0보다 큰지 비교합니다. 이 방식은 100% 신뢰할 수 있습니다.
+          env.BACK_CHANGED = (backChangeCount.toInteger() > 0)
+          env.FRONT_CHANGED = (frontChangeCount.toInteger() > 0)
 
           echo "🧭 CHANGES → BACK_CHANGED=${env.BACK_CHANGED}, FRONT_CHANGED=${env.FRONT_CHANGED}"
         }
