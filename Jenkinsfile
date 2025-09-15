@@ -1,9 +1,6 @@
 pipeline {
   agent {
     kubernetes {
-      // ===================================================================
-      // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 여기가 수정된 부분입니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
-      // ===================================================================
       yaml """
 apiVersion: v1
 kind: Pod
@@ -28,9 +25,6 @@ spec:
   - name: docker-config
     emptyDir: {}
 """
-      // ===================================================================
-      // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 여기가 수정된 부분입니다 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
-      // ===================================================================
     }
   }
 
@@ -80,17 +74,30 @@ spec:
       }
     }
 
+    // ===================================================================
+    // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 여기가 수정된 부분입니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
+    // ===================================================================
     stage('Detect changes') {
       steps {
         script {
           def range = sh(script: 'if [ -n "${GIT_PREVIOUS_SUCCESSFUL_COMMIT}" ]; then echo "${GIT_PREVIOUS_SUCCESSFUL_COMMIT}..HEAD"; else echo "$(git rev-parse HEAD~1)..HEAD"; fi', returnStdout: true).trim()
           echo "[diff range] ${range}"
-          env.BACK_CHANGED = sh(script: "git diff --name-only ${range} | grep -q '^backend/' && echo true || echo false", returnStdout: true).trim()
-          env.FRONT_CHANGED = sh(script: "git diff --name-only ${range} | grep -q \"^${env.FRONT_CTX}/\" && echo true || echo false", returnStdout: true).trim()
+
+          // 변경된 파일 목록을 가져옵니다. grep이 아무것도 찾지 못해도 오류를 내지 않도록 '|| true'를 추가합니다.
+          def backChanges = sh(script: "git diff --name-only ${range} | grep '^backend/' || true", returnStdout: true).trim()
+          def frontChanges = sh(script: "git diff --name-only ${range} | grep \"^${env.FRONT_CTX}/\" || true", returnStdout: true).trim()
+
+          // 파일 목록이 비어있지 않으면(변경이 있으면) true로 설정합니다.
+          env.BACK_CHANGED = (backChanges != '')
+          env.FRONT_CHANGED = (frontChanges != '')
+
           echo "🧭 CHANGES → BACK_CHANGED=${env.BACK_CHANGED}, FRONT_CHANGED=${env.FRONT_CHANGED}"
         }
       }
     }
+    // ===================================================================
+    // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 여기가 수정된 부분입니다 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+    // ===================================================================
 
     stage('Harbor Auth') {
       when { expression { env.BACK_CHANGED == 'true' || env.FRONT_CHANGED == 'true' } }
