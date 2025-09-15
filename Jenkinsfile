@@ -30,9 +30,6 @@ spec:
 
   options { timestamps(); ansiColor('xterm') }
 
-  // ===================================================================
-  // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 사용자 환경에 맞게 이 부분을 수정하세요 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
-  // ===================================================================
   environment {
     // --- Harbor 레지스트리 정보 ---
     REGISTRY       = 'j13b101.p.ssafy.io:30443'
@@ -40,7 +37,6 @@ spec:
     HARBOR_CRED_ID = 'harbor-cred-id'
 
     // --- Git 소스/매니페스트 리포지토리 정보 ---
-    // 현재 리포지토리에 Push 권한이 있는 Git Credential ID (Jenkins에 등록)
     SCM_GIT_CRED_ID = 'your-source-repo-git-cred-id'
 
     // --- 매니페스트 파일 경로 정보 ---
@@ -52,9 +48,6 @@ spec:
     BACK_CHANGED   = 'false'
     FRONT_CHANGED  = 'false'
   }
-  // ===================================================================
-  // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 사용자 환경에 맞게 이 부분을 수정하세요 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
-  // ===================================================================
 
   stages {
     stage('Checkout') { steps { checkout scm } }
@@ -137,11 +130,7 @@ spec:
       }
     }
 
-    // ===================================================================
-    // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 이 스테이지가 추가/수정되었습니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
-    // ===================================================================
     stage('Update Manifests and Push to Git') {
-      // 백엔드 또는 프론트엔드에 변경이 있어 빌드가 수행되었을 때만 이 스테이지를 실행합니다.
       when { expression { env.BACK_CHANGED == 'true' || env.FRONT_CHANGED == 'true' } }
       agent {
         kubernetes {
@@ -158,43 +147,50 @@ spec:
       }
       steps {
         container('git-tools') {
-          // 1. Git Push를 위해 소스 코드를 다시 체크아웃합니다.
           checkout scm
-
-          // 2. Git Credential을 사용하여 인증을 준비합니다.
           withCredentials([string(credentialsId: env.SCM_GIT_CRED_ID, variable: 'GIT_TOKEN')]) {
-            sh "git config --global user.email 'jenkins-ci@your-domain.com'"
-            sh "git config --global user.name 'Jenkins CI'"
-            def repoUrl = sh(script: "git config --get remote.origin.url", returnStdout: true).trim()
-            repoUrl = repoUrl.replace("https://", "https://oauth2:${GIT_TOKEN}@")
-            sh "git remote set-url origin ${repoUrl}"
-            
-            sh """
-              set -ex
-              echo "Updating manifests with image tag: ${TAG}"
+            // ===================================================================
+            // ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼ 여기가 수정된 부분입니다 ▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼
+            // ===================================================================
+            script {
+              // Git 커밋을 위한 사용자 정보를 설정합니다.
+              sh "git config --global user.email 'jenkins-ci@your-domain.com'"
+              sh "git config --global user.name 'Jenkins CI'"
+
+              // Git 원격 URL에 토큰을 포함시켜 Push 권한을 얻습니다.
+              def repoUrl = sh(script: "git config --get remote.origin.url", returnStdout: true).trim()
+              repoUrl = repoUrl.replace("https://", "https://oauth2:${GIT_TOKEN}@")
+              sh "git remote set-url origin ${repoUrl}"
               
-              # 3. 변경된 부분에 해당하는 YAML 파일만 수정하고 git add 합니다.
-              if [ "${BACK_CHANGED}" = "true" ]; then
-                echo "Updating backend manifest..."
-                sed -i 's|image: ${REGISTRY}/${PROJECT}/backend:.*|image: ${REGISTRY}/${PROJECT}/backend:${TAG}|g' ${BACKEND_MANIFEST_PATH}
-                git add ${BACKEND_MANIFEST_PATH}
-              fi
+              // YAML 파일을 수정하고 Push하는 셸 스크립트를 실행합니다.
+              sh """
+                set -ex
+                echo "Updating manifests with image tag: ${TAG}"
+                
+                if [ "${BACK_CHANGED}" = "true" ]; then
+                  echo "Updating backend manifest..."
+                  sed -i 's|image: ${REGISTRY}/${PROJECT}/backend:.*|image: ${REGISTRY}/${PROJECT}/backend:${TAG}|g' ${BACKEND_MANIFEST_PATH}
+                  git add ${BACKEND_MANIFEST_PATH}
+                fi
 
-              if [ "${FRONT_CHANGED}" = "true" ]; then
-                echo "Updating frontend manifest..."
-                sed -i 's|image: ${REGISTRY}/${PROJECT}/frontend:.*|image: ${REGISTRY}/${PROJECT}/frontend:${TAG}|g' ${FRONTEND_MANIFEST_PATH}
-                git add ${FRONTEND_MANIFEST_PATH}
-              fi
+                if [ "${FRONT_CHANGED}" = "true" ]; then
+                  echo "Updating frontend manifest..."
+                  sed -i 's|image: ${REGISTRY}/${PROJECT}/frontend:.*|image: ${REGISTRY}/${PROJECT}/frontend:${TAG}|g' ${FRONTEND_MANIFEST_PATH}
+                  git add ${FRONTEND_MANIFEST_PATH}
+                fi
 
-              # 4. Staging된 파일이 있을 경우에만 커밋하고 푸시합니다.
-              if ! git diff --staged --quiet; then
-                git commit -m "Deploy tag ${TAG} [skip ci]"
-                git push origin HEAD
-                echo "🚀 Successfully pushed manifest changes."
-              else
-                echo "No manifest changes to commit."
-              fi
-            """
+                if ! git diff --staged --quiet; then
+                  git commit -m "Deploy tag ${TAG} [skip ci]"
+                  git push origin HEAD
+                  echo "🚀 Successfully pushed manifest changes."
+                else
+                  echo "No manifest changes to commit."
+                fi
+              """
+            }
+            // ===================================================================
+            // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ 여기가 수정된 부분입니다 ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+            // ===================================================================
           }
         }
       }
