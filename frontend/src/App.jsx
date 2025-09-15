@@ -9,7 +9,7 @@ function App() {
   const [palette, setPalette] = useState('primary');
   const [demoLoading, setDemoLoading] = useState(false);
   const [demoDisabled, setDemoDisabled] = useState(false);
-  console.log('임시 테스트12')
+  console.log('임시 테스트13')
   return (
     <>
       <div>
