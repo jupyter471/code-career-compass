@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Text } from '@chakra-ui/react';
 
-const TechStackItem = ({
+const TechStackCard = ({
   // 기본 props
   name,
   color = 'primary.9',
@@ -153,4 +153,4 @@ const TechStackItem = ({
   );
 };
 
-export default TechStackItem;
+export default TechStackCard;

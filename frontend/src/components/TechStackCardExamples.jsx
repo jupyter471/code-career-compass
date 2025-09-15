@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Box, Text, VStack, HStack, Button, SimpleGrid } from '@chakra-ui/react';
-import TechStackItem from './TechStackCard';
+import TechStackCard from './TechStackCard';
 
-export default function TechStackItemExamples() {
+export default function TechStackCardExamples() {
   // 선택된 기술 스택 상태
   const [selectedTechs, setSelectedTechs] = useState([]);
 
@@ -47,7 +47,7 @@ export default function TechStackItemExamples() {
         </Text>
         <SimpleGrid columns={{ base: 4, md: 6, lg: 8 }} spacing={4}>
           {techStacks.slice(0, 8).map((tech) => (
-            <TechStackItem
+            <TechStackCard
               key={tech.name}
               name={tech.name}
               color={tech.color}
