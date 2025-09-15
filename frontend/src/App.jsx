@@ -1,21 +1,22 @@
-import React, { useState } from "react";
-import { Routes, Route } from "react-router-dom";
-import NavBar from "./components/NavBar"; // ← 방금 만든 Chakra NavBar
-import reactLogo from "./assets/react.svg";
-import viteLogo from "/vite.svg";
-import "./App.css";
-import Button from "./components/Button.jsx";
+import React, { useState } from 'react';
+import { Routes, Route } from 'react-router-dom';
+import { Box } from '@chakra-ui/react';
+import NavBar from './components/NavBar'; // ← 방금 만든 Chakra NavBar
+import reactLogo from './assets/react.svg';
+import viteLogo from '/vite.svg';
+import './App.css';
+import Button from './components/Button.jsx';
 
 // 페이지들 (각 파일이 따로 있다면 거기서 임포트하세요)
-import Home from "./pages/Home";
-import Trend from "./pages/Trend.jsx";
-import Board from "./pages/Board.jsx";
-import SignIn from "./pages/SignIn.jsx";
+import Home from './pages/Home';
+import Trend from './pages/Trend.jsx';
+import Board from './pages/Board.jsx';
+import SignIn from './pages/SignIn.jsx';
 
 // 데모 홈을 그대로 쓰고 싶다면 컴포넌트로 감싸 홈 라우트에 배치
 function HomeDemo() {
   const [count, setCount] = useState(0);
-  const [palette, setPalette] = useState("primary");
+  const [palette, setPalette] = useState('primary');
   const [demoLoading, setDemoLoading] = useState(false);
   const [demoDisabled, setDemoDisabled] = useState(false);
 
@@ -31,50 +32,76 @@ function HomeDemo() {
       </div>
 
       <h1>Vite + React</h1>
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 16 }}>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 16 }}>
         <Button>Primary</Button>
         <Button variant="outline">Primary Outline</Button>
         <Button variant="ghost">Primary Ghost</Button>
         <Button colorPalette="accent">Accent</Button>
-        <Button colorPalette="accent" variant="outline">Accent Outline</Button>
+        <Button colorPalette="accent" variant="outline">
+          Accent Outline
+        </Button>
         <Button size="sm">Small</Button>
         <Button size="lg">Large</Button>
         <Button borderRadius="full">Pill</Button>
       </div>
 
-      <div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <label>
-            <input type="radio" name="palette" value="primary"
-              checked={palette === "primary"} onChange={() => setPalette("primary")} />
+            <input
+              type="radio"
+              name="palette"
+              value="primary"
+              checked={palette === 'primary'}
+              onChange={() => setPalette('primary')}
+            />
             primary
           </label>
           <label>
-            <input type="radio" name="palette" value="accent"
-              checked={palette === "accent"} onChange={() => setPalette("accent")} />
+            <input
+              type="radio"
+              name="palette"
+              value="accent"
+              checked={palette === 'accent'}
+              onChange={() => setPalette('accent')}
+            />
             accent
           </label>
           <label style={{ marginLeft: 12 }}>
-            <input type="checkbox"
-              checked={demoLoading} onChange={(e) => setDemoLoading(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={demoLoading}
+              onChange={(e) => setDemoLoading(e.target.checked)}
+            />
             loading
           </label>
           <label>
-            <input type="checkbox"
-              checked={demoDisabled} onChange={(e) => setDemoDisabled(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={demoDisabled}
+              onChange={(e) => setDemoDisabled(e.target.checked)}
+            />
             disabled
           </label>
         </div>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <Button colorPalette={palette} isLoading={demoLoading} isDisabled={demoDisabled}>
             Demo {palette}
           </Button>
-          <Button colorPalette={palette} variant="outline"
-            isLoading={demoLoading} isDisabled={demoDisabled}>
+          <Button
+            colorPalette={palette}
+            variant="outline"
+            isLoading={demoLoading}
+            isDisabled={demoDisabled}
+          >
             Demo {palette} outline
           </Button>
-          <Button colorPalette={palette} variant="ghost"
-            isLoading={demoLoading} isDisabled={demoDisabled}>
+          <Button
+            colorPalette={palette}
+            variant="ghost"
+            isLoading={demoLoading}
+            isDisabled={demoDisabled}
+          >
             Demo {palette} ghost
           </Button>
         </div>
@@ -82,20 +109,12 @@ function HomeDemo() {
 
       <div className="card">
         <button onClick={() => setCount((c) => c + 1)}>count is {count}</button>
-        <p>Edit <code>src/App.jsx</code> and save to test HMR</p>
+        <p>
+          Edit <code>src/App.jsx</code> and save to test HMR
+        </p>
       </div>
 
       <p className="read-the-docs">Click on the Vite and React logos to learn more</p>
-
-      {/* Card 컴포넌트 예시 */}
-      <Box mt={16}>
-        <CardExamples />
-      </Box>
-
-      {/* Dropdown 컴포넌트 예시 */}
-      <Box mt={16}>
-        <DropdownExamples />
-      </Box>
     </>
   );
 }
