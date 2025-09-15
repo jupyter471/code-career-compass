@@ -5,8 +5,7 @@ pipeline {
 apiVersion: v1
 kind: Pod
 spec:
-  containers:
-  - name: kaniko
+- name: kaniko
     image: gcr.io/kaniko-project/executor:debug
     command: ["/busybox/sh", "-c"]
     args: ["sleep 3600000"]
@@ -95,14 +94,28 @@ spec:
       steps {
         container('kaniko') {
           withCredentials([usernamePassword(credentialsId: env.HARBOR_CRED_ID, usernameVariable: 'U', passwordVariable: 'P')]) {
-            // 작은따옴표(') 대신 세 개의 큰따옴표(""")를 사용합니다.
+            // 가장 확실한 셸 스크립트 방식으로 변경합니다.
             sh """
               set -e
               mkdir -p /kaniko/.docker
-              echo '{"auths":{"${REGISTRY}":{"auth":"\$(echo -n "${U}:${P}" | base64)"}}}' > /kaniko/.docker/config.json
-              echo "--- /kaniko/.docker/config.json ---"
+              
+              # 1. Base64 인코딩된 인증 문자열을 변수에 저장
+              AUTH=\$(echo -n "${U}:${P}" | base64)
+              
+              # 2. cat과 హి어 도큐먼트(Here Document)를 사용하여 JSON 파일을 생성
+              cat > /kaniko/.docker/config.json << EOF
+              {
+                "auths": {
+                  "${REGISTRY}": {
+                    "auth": "\$AUTH"
+                  }
+                }
+              }
+              EOF
+
+              echo "--- /kaniko/.docker/config.json created ---"
               cat /kaniko/.docker/config.json
-              echo "---------------------------------"
+              echo "----------------------------------------"
             """
           }
         }
