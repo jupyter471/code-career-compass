@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: backend
+  namespace: staging
 spec:
   replicas: 1
   selector:
@@ -13,11 +14,14 @@ spec:
         app: backend
     spec:
       imagePullSecrets:
-      - name: harbor-login-secret
+      - name: harbor-pull-secret
       containers:
       - name: backend
         # Argo CD Image Updater가 이 부분을 자동으로 변경해 줄 것입니다.
         image: j13b101.p.ssafy.io:30443/staging-myapp/backend:25
         imagePullPolicy: Always
+        env:
+          - name: SPRING_PROFILES_ACTIVE
+            value: staging
         ports:
         - containerPort: 8080
