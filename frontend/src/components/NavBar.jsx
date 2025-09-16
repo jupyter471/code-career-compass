@@ -9,9 +9,14 @@ import {
   Spacer,
 } from "@chakra-ui/react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import logoSrc from "../assets/logo.png"; // 로고 경로 맞게 수정!
 
-export default function NavBar() {
+import logoDark from "../assets/logo.png";        // 다크 로고
+import logoLight from "../assets/logo-white.png"; // 화이트 로고
+
+// 사용법:
+// <NavBar />                        -> 기존 자동 전환(홈+비스크롤에서만 화이트)
+// <NavBar forceInverted />          -> 어떤 페이지든 항상 화이트 네비
+export default function NavBar({ forceInverted = false }) {
   const location = useLocation();
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -22,8 +27,8 @@ export default function NavBar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const isTrend = location.pathname.toLowerCase().includes("trend");
-  const isBoard = location.pathname.toLowerCase().includes("board");
+  const isHome = location.pathname === "/";
+  const inverted = forceInverted || (isHome && !isScrolled);
 
   return (
     <Box
@@ -31,12 +36,12 @@ export default function NavBar() {
       position="sticky"
       top={0}
       zIndex={1000}
-      bg={isScrolled ? "font.offWhite" : "transparent"}
+      bg={inverted ? "transparent" : "font.offWhite"}
       transition="background-color 200ms ease, box-shadow 200ms ease"
-      boxShadow={isScrolled ? "sm" : "none"}
-      borderBottomWidth={isScrolled ? "1px" : "0"}
-      // borderColor="neutral.darkGray"
-      backdropFilter="saturate(180%) blur(6px)"
+      boxShadow={inverted ? "none" : "sm"}
+      borderBottomWidth={inverted ? "0" : "1px"}
+      borderColor="neutral.darkGray"
+      backdropFilter={inverted ? "none" : "saturate(180%) blur(6px)"}
     >
       <Flex
         as="nav"
@@ -55,15 +60,19 @@ export default function NavBar() {
           _focus={{ outline: "none", boxShadow: "none" }}
           _focusVisible={{ outline: "none", boxShadow: "none" }}
         >
-          <Image src={logoSrc} alt="CCC Logo" h="55px" />
+          <Image
+            src={inverted ? logoLight : logoDark}
+            alt="CCC Logo"
+            h="55px"
+          />
         </ChakraLink>
 
         <Spacer />
 
         {/* Center: Menu */}
         <HStack spacing={{ base: 6, md: 14 }}>
-          <MenuItem to="/trend" label="TREND" active={isTrend} />
-          <MenuItem to="/board" label="MY BOARD" active={isBoard} />
+          <MenuItem to="/trend" label="TREND" activePath="trend" inverted={inverted} />
+          <MenuItem to="/board" label="MY BOARD" activePath="board" inverted={inverted} />
         </HStack>
 
         <Spacer />
@@ -74,22 +83,24 @@ export default function NavBar() {
           to="/signin"
           fontWeight="600"
           fontSize={{ base: "sm", md: "lg" }}
-          color="font.darkNavy"
+          color={inverted ? "white" : "font.darkNavy"}
           border="0"
-          _hover={{ color: "font.darkNavy", textDecoration: "none" }}
+          _hover={{ color: inverted ? "white" : "font.darkNavy", textDecoration: "none" }}
           _focus={{ outline: "none", boxShadow: "none" }}
           _focusVisible={{ outline: "none", boxShadow: "none" }}
-          _activeLink={{ color: "font.purpleGray" }}
+          _activeLink={{ color: inverted ? "whiteAlpha.700" : "font.purpleGray" }}
         >
           Sign In
         </ChakraLink>
-
       </Flex>
     </Box>
   );
 }
 
-function MenuItem({ to, label, active }) {
+function MenuItem({ to, label, activePath, inverted }) {
+  const location = useLocation();
+  const isActive = location.pathname.toLowerCase().includes(activePath);
+
   return (
     <ChakraLink
       as={NavLink}
@@ -104,21 +115,21 @@ function MenuItem({ to, label, active }) {
       _hover={{
         transform: "translateY(-1px)",
         textDecoration: "none",
-        color: "font.darkNavy",
+        color: inverted ? "white" : "font.darkNavy",
       }}
       _focus={{ outline: "none", boxShadow: "none" }}
       _focusVisible={{ outline: "none", boxShadow: "none" }}
       transition="transform 150ms ease, color 150ms ease"
     >
       {/* 활성 동그라미 */}
-      {active && (
+      {isActive && (
         <Box
           position="absolute"
           top="-6px"
           w="6px"
           h="6px"
           borderRadius="full"
-          bg="primary.9" 
+          bg={inverted ? "white" : "primary.9"}
           pointerEvents="none"
         />
       )}
@@ -127,11 +138,14 @@ function MenuItem({ to, label, active }) {
         fontWeight="600"
         letterSpacing="0.06em"
         fontSize={{ base: "md", md: "lg" }}
-        color={active ? "font.purpleGray" : "font.darkNavy"} 
+        color={
+          isActive
+            ? (inverted ? "whiteAlpha.700" : "font.purpleGray")
+            : (inverted ? "white" : "font.darkNavy")
+        }
       >
         {label}
       </Text>
     </ChakraLink>
   );
 }
-
