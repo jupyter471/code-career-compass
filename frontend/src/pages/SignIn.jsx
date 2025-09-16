@@ -56,13 +56,13 @@ function SignIn() {
       bottom={0}
     >
       <Box>
-        <VStack spacing={6} align="center" w="full" maxW="420px">
+        <VStack spacing={4} align="center" w="full" maxW="420px">
           {/* Logo */}
           <Box>
             <Image
               src={logoWhite}
               alt="Code Career Compass"
-              boxSize="80px" // 가로세로 80px 고정
+              boxSize="90px" // 가로세로 80px 고정
               objectFit="contain" // 비율 깨지지 않게
               mx="auto" // 가운데 정렬
               display="block"
@@ -74,16 +74,16 @@ function SignIn() {
           </Box>
 
           {/* Title */}
-          <Text fontSize="2xl" fontWeight="400" color="white" textAlign="center" mt={-2} mb={2}>
+          <Text fontSize="2xl" fontWeight="400" color="white" textAlign="center" mt={-4} mb={2}>
             로그인
           </Text>
 
           {/* Form */}
           <form onSubmit={handleSubmit}>
-            <VStack spacing={3} align="stretch">
+            <VStack spacing={2} align="stretch">
               {/* Email Input */}
               <Box>
-                <Text color="white" mb={1} fontSize="sm" fontWeight="500" textAlign="start">
+                <Text color="white" mb={1} fontSize="sm" fontWeight="300" textAlign="start">
                   Email
                 </Text>
                 <AuthInput
@@ -103,7 +103,7 @@ function SignIn() {
 
               {/* Password Input */}
               <Box>
-                <Text color="white" mb={1} fontSize="sm" fontWeight="500" textAlign="start">
+                <Text color="white" mb={1} fontSize="sm" fontWeight="300" textAlign="start">
                   Password
                 </Text>
                 <AuthInput

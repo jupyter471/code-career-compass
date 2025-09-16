@@ -57,13 +57,13 @@ function Signup() {
       bottom={0}
     >
       <Box>
-        <VStack spacing={6} align="center" w="full" maxW="420px">
+        <VStack spacing={4} align="center" w="full" maxW="420px">
           {/* Logo */}
           <Box textAlign="center" mb={4}>
             <Image
               src={logoWhite}
               alt="Code Career Compass"
-              boxSize="80px"
+              boxSize="90px"
               objectFit="contain"
               mx="auto"
               display="block"
@@ -75,16 +75,16 @@ function Signup() {
           </Box>
 
           {/* Title */}
-          <Text fontSize="2xl" fontWeight="400" color="white" textAlign="center" mt={-2} mb={2}>
+          <Text fontSize="2xl" fontWeight="400" color="white" textAlign="center" mt={-4} mb={2}>
             회원가입
           </Text>
 
           {/* Form */}
           <form onSubmit={handleSubmit}>
-            <VStack spacing={3} align="stretch">
+            <VStack spacing={2} align="stretch">
               {/* Email Input */}
               <Box>
-                <Text color="white" mb={1} fontSize="sm" fontWeight="500" textAlign="start">
+                <Text color="white" mb={1} fontSize="sm" fontWeight="300" textAlign="start">
                   Email
                 </Text>
                 <AuthInput
@@ -104,7 +104,7 @@ function Signup() {
 
               {/* Nickname Input */}
               <Box>
-                <Text color="white" mb={1} fontSize="sm" fontWeight="500" textAlign="start">
+                <Text color="white" mb={1} fontSize="sm" fontWeight="300" textAlign="start">
                   Nickname
                 </Text>
                 <AuthInput
@@ -124,7 +124,7 @@ function Signup() {
 
               {/* Password Input */}
               <Box>
-                <Text color="white" mb={1} fontSize="sm" fontWeight="500" textAlign="start">
+                <Text color="white" mb={1} fontSize="sm" fontWeight="300" textAlign="start">
                   Password
                 </Text>
                 <AuthInput
