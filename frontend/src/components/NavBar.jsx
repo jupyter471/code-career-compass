@@ -36,13 +36,14 @@ export default function NavBar({ forceInverted = false }) {
       position="sticky"
       top={0}
       zIndex={1000}
-      bg={inverted ? "transparent" : "font.offWhite"}
+      bg={isScrolled ? "font.offWhite" : "transparent"} 
       transition="background-color 200ms ease, box-shadow 200ms ease"
-      boxShadow={inverted ? "none" : "sm"}
-      borderBottomWidth={inverted ? "0" : "1px"}
+      boxShadow={isScrolled ? "sm" : "none"}
+      borderBottomWidth={isScrolled ? "1px" : "0"}
       borderColor="neutral.darkGray"
-      backdropFilter={inverted ? "none" : "saturate(180%) blur(6px)"}
+      backdropFilter={isScrolled ? "saturate(180%) blur(6px)" : "none"}
     >
+
       <Flex
         as="nav"
         role="navigation"

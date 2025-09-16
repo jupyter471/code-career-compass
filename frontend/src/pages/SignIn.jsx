@@ -52,7 +52,7 @@ function SignIn() {
       bottom={0}
     >
       <Box>
-        <VStack spacing={6} align="center" w="full" maxW="380px">
+        <VStack spacing={6} align="center" w="full" maxW="420px">
           {/* Logo */}
           <Box>
             <Image
@@ -73,10 +73,10 @@ function SignIn() {
 
           {/* Form */}
           <form onSubmit={handleSubmit}>
-            <VStack spacing={4} align="stretch">
+            <VStack spacing={3} align="stretch">
               {/* Email Input */}
               <Box>
-                <Text color="white" mb={2} fontSize="sm" fontWeight="medium" textAlign="start">
+                <Text color="white" mb={1} fontSize="sm" fontWeight="medium" textAlign="start">
                   Email
                 </Text>
                 <AuthInput
@@ -84,7 +84,7 @@ function SignIn() {
                   type="email"
                   value={formData.email}
                   onChange={handleInputChange}
-                  placeholder="Email"
+                  placeholder="your@email.com"
                   isRequired
                   bg="white"
                   borderColor="purple.300"
@@ -96,7 +96,7 @@ function SignIn() {
 
               {/* Password Input */}
               <Box>
-                <Text color="white" mb={2} fontSize="sm" fontWeight="medium" textAlign="start">
+                <Text color="white" mb={1} fontSize="sm" fontWeight="medium" textAlign="start">
                   Password
                 </Text>
                 <AuthInput
@@ -115,7 +115,7 @@ function SignIn() {
               </Box>
 
               {/* Sign Up Link */}
-              <HStack justify="center" mt={2}>
+              <HStack justify="center">
                 <Text color="white" fontSize="sm">
                   아직 회원이 아니신가요?{' '}
                   <Link

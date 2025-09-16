@@ -1,3 +1,4 @@
+// Home.jsx
 import React from "react";
 import {
   Box,
@@ -8,54 +9,51 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import { Link as RouterLink } from "react-router-dom";
-import NavBar from "../components/NavBar"; // 경로 맞게 수정
+import homeBg from "../assets/background.png";
 
 export default function Home() {
   return (
     <>
-      {/* 홈에서는 화이트 네비 고정 */}
-      <NavBar forceInverted />
-
+      {/* === 배경 레이어: 네비바 뒤까지 전체 화면 덮기 === */}
       <Box
-        as="section"
-        h={{ base: "calc(100vh - 72px)", md: "calc(100vh - 72px)" }}
-        bgImage="url('/assets/background.png')"   // 배경 이미지 경로
+        aria-hidden
+        position="fixed"
+        inset={0}
+        bgImage={`url(${homeBg})`}
         bgSize="cover"
         bgPosition="center"
+        bgRepeat="no-repeat"
+        zIndex={0}
+      />
+      {/* 가독성을 위한 어두운 오버레이 */}
+      <Box
+        aria-hidden
+        position="fixed"
+        inset={0}
+        bgGradient="linear(to-b, rgba(0,0,0,0.35), rgba(0,0,0,0.55))"
+        zIndex={0}
+      />
+
+      {/* === 콘텐츠: 항상 화면 정중앙 === */}
+      <Box
+        as="section"
         position="relative"
+        zIndex={1}                 // 배경 위에
+        minH="100vh"               // 세로 공백 없이 한 화면 꽉 채움
         display="flex"
-        alignItems="center"
-        justifyContent="center"
+        alignItems="center"        // 세로 중앙
+        justifyContent="center"    // 가로 중앙
         textAlign="center"
         px={4}
         color="white"
       >
-        {/* 가독성 위해 살짝 그라디언트 오버레이 */}
-        <Box
-          position="absolute"
-          inset={0}
-          bgGradient="linear(to-b, rgba(0,0,0,0.35), rgba(0,0,0,0.55))"
-        />
-
-        <VStack spacing={6} maxW="980px" position="relative">
-          <Heading
-            as="h2"
-            size="2xl"
-            fontWeight="bold"
-            lineHeight="1.1"
-          >
+        <VStack spacing={6} maxW="980px">
+          <Heading as="h2" size="2xl" fontWeight="bold" lineHeight="1.1">
             Find your own
           </Heading>
-
-          <Heading
-            as="h1"
-            size="3xl"
-            fontWeight="extrabold"
-            lineHeight="1.05"
-          >
+          <Heading as="h1" size="3xl" fontWeight="extrabold" lineHeight="1.05">
             Code Career Compass
           </Heading>
-
           <Text fontSize={{ base: "md", md: "xl" }} opacity={0.95}>
             요즘 가장 IT 트렌드를 확인하고<br />
             취업을 위한 기술 스택을 학습하세요

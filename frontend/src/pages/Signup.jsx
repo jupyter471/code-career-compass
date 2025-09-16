@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, Text, VStack, HStack, Link } from '@chakra-ui/react';
+import { Box, Text, VStack, HStack, Link, Image } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import AuthInput from '../components/AuthInput';
 import Button from '../components/Button';
@@ -32,9 +32,14 @@ function Signup() {
     navigate('/signin');
   };
 
+  const handleLogoClick = () => {
+    navigate('/');
+  };
+
   return (
     <Box
       minH="100vh"
+      w="100vw"
       display="flex"
       alignItems="center"
       justifyContent="center"
@@ -42,46 +47,44 @@ function Signup() {
       backgroundSize="cover"
       backgroundPosition="center"
       backgroundRepeat="no-repeat"
-      p={4}
+      backgroundAttachment="fixed"
+      p={0}
+      m={0}
+      position="fixed"
+      top={0}
+      left={0}
+      right={0}
+      bottom={0}
     >
-      <Box
-        bg="rgba(0, 0, 0, 0.2)"
-        backdropFilter="blur(5px)"
-        borderRadius="2xl"
-        p={10}
-        w="100%"
-        maxW="420px"
-        boxShadow="2xl"
-        border="1px solid rgba(255, 255, 255, 0.1)"
-      >
-        <VStack spacing={6} align="stretch">
+      <Box>
+        <VStack spacing={6} align="center" w="full" maxW="420px">
           {/* Logo */}
           <Box textAlign="center" mb={4}>
-            <img
+            <Image
               src={logoWhite}
-              alt="Code Connect Campus"
-              style={{
-                height: '60px',
-                marginBottom: '8px',
-                filter: 'brightness(0) invert(1)',
-              }}
+              alt="Code Career Compass"
+              boxSize="80px"
+              objectFit="contain"
+              mx="auto"
+              display="block"
+              filter="brightness(0) invert(1)"
+              cursor="pointer"
+              onClick={handleLogoClick}
+              _hover={{ opacity: 0.8 }}
             />
-            <Text fontSize="sm" color="white" fontWeight="medium" opacity={0.9}>
-              Code Connect Campus
-            </Text>
           </Box>
 
           {/* Title */}
-          <Text fontSize="2xl" fontWeight="bold" color="white" textAlign="center" mb={2}>
+          <Text fontSize="2xl" fontWeight="bold" color="white" textAlign="center" mt={-2} mb={2}>
             회원가입
           </Text>
 
           {/* Form */}
           <form onSubmit={handleSubmit}>
-            <VStack spacing={4} align="stretch">
+            <VStack spacing={3} align="stretch">
               {/* Email Input */}
               <Box>
-                <Text color="white" mb={2} fontSize="sm" fontWeight="medium">
+                <Text color="white" mb={1} fontSize="sm" fontWeight="medium" textAlign="start">
                   Email
                 </Text>
                 <AuthInput
@@ -89,7 +92,7 @@ function Signup() {
                   type="email"
                   value={formData.email}
                   onChange={handleInputChange}
-                  placeholder="Value"
+                  placeholder="your@email.com"
                   isRequired
                   bg="white"
                   borderColor="purple.300"
@@ -101,7 +104,7 @@ function Signup() {
 
               {/* Nickname Input */}
               <Box>
-                <Text color="white" mb={2} fontSize="sm" fontWeight="medium">
+                <Text color="white" mb={1} fontSize="sm" fontWeight="medium" textAlign="start">
                   Nickname
                 </Text>
                 <AuthInput
@@ -109,7 +112,7 @@ function Signup() {
                   type="text"
                   value={formData.nickname}
                   onChange={handleInputChange}
-                  placeholder="Value"
+                  placeholder="Nickname"
                   isRequired
                   bg="white"
                   borderColor="purple.300"
@@ -121,7 +124,7 @@ function Signup() {
 
               {/* Password Input */}
               <Box>
-                <Text color="white" mb={2} fontSize="sm" fontWeight="medium">
+                <Text color="white" mb={1} fontSize="sm" fontWeight="medium" textAlign="start">
                   Password
                 </Text>
                 <AuthInput
@@ -129,7 +132,7 @@ function Signup() {
                   type="password"
                   value={formData.password}
                   onChange={handleInputChange}
-                  placeholder="Value"
+                  placeholder="Password"
                   isRequired
                   bg="white"
                   borderColor="purple.300"
@@ -140,7 +143,7 @@ function Signup() {
               </Box>
 
               {/* Sign In Link */}
-              <HStack justify="center" mt={2}>
+              <HStack justify="center">
                 <Text color="white" fontSize="sm">
                   이미 회원이신가요?{' '}
                   <Link
@@ -158,7 +161,7 @@ function Signup() {
               {/* Sign Up Button */}
               <Button
                 type="submit"
-                size="lg"
+                size="md"
                 w="100%"
                 mt={4}
                 bg="purple.600"
@@ -168,7 +171,7 @@ function Signup() {
                 borderRadius="xl"
                 fontWeight="medium"
                 fontSize="md"
-                py={6}
+                py={4}
               >
                 Sign Up
               </Button>
