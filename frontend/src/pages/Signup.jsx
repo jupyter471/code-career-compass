@@ -75,7 +75,7 @@ function Signup() {
           </Box>
 
           {/* Title */}
-          <Text fontSize="2xl" fontWeight="bold" color="white" textAlign="center" mt={-2} mb={2}>
+          <Text fontSize="2xl" fontWeight="400" color="white" textAlign="center" mt={-2} mb={2}>
             회원가입
           </Text>
 
@@ -84,7 +84,7 @@ function Signup() {
             <VStack spacing={3} align="stretch">
               {/* Email Input */}
               <Box>
-                <Text color="white" mb={1} fontSize="sm" fontWeight="medium" textAlign="start">
+                <Text color="white" mb={1} fontSize="sm" fontWeight="500" textAlign="start">
                   Email
                 </Text>
                 <AuthInput
@@ -104,7 +104,7 @@ function Signup() {
 
               {/* Nickname Input */}
               <Box>
-                <Text color="white" mb={1} fontSize="sm" fontWeight="medium" textAlign="start">
+                <Text color="white" mb={1} fontSize="sm" fontWeight="500" textAlign="start">
                   Nickname
                 </Text>
                 <AuthInput
@@ -124,7 +124,7 @@ function Signup() {
 
               {/* Password Input */}
               <Box>
-                <Text color="white" mb={1} fontSize="sm" fontWeight="medium" textAlign="start">
+                <Text color="white" mb={1} fontSize="sm" fontWeight="500" textAlign="start">
                   Password
                 </Text>
                 <AuthInput
@@ -144,7 +144,7 @@ function Signup() {
 
               {/* Sign In Link */}
               <HStack justify="center">
-                <Text color="white" fontSize="sm">
+                <Text color="white" fontSize="sm" fontWeight="300">
                   이미 회원이신가요?{' '}
                   <Link
                     color="white"
@@ -169,7 +169,7 @@ function Signup() {
                 _hover={{ bg: 'purple.700' }}
                 _active={{ bg: 'purple.800' }}
                 borderRadius="xl"
-                fontWeight="medium"
+                fontWeight="600"
                 fontSize="md"
                 py={4}
               >
