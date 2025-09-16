@@ -1,10 +1,20 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
+import { Routes, Route } from 'react-router-dom';
+import { Box } from '@chakra-ui/react';
+import NavBar from './components/NavBar'; // ← 방금 만든 Chakra NavBar
 import reactLogo from './assets/react.svg';
 import viteLogo from '/vite.svg';
 import './App.css';
 import Button from './components/Button.jsx';
 
-function App() {
+// 페이지들 (각 파일이 따로 있다면 거기서 임포트하세요)
+import Home from './pages/Home';
+import Trend from './pages/Trend.jsx';
+import Board from './pages/Board.jsx';
+import SignIn from './pages/SignIn.jsx';
+
+// 데모 홈을 그대로 쓰고 싶다면 컴포넌트로 감싸 홈 라우트에 배치
+function HomeDemo() {
   const [count, setCount] = useState(0);
   const [palette, setPalette] = useState('primary');
   const [demoLoading, setDemoLoading] = useState(false);
@@ -34,6 +44,7 @@ function App() {
         <Button size="lg">Large</Button>
         <Button borderRadius="full">Pill</Button>
       </div>
+
       <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <label>
@@ -95,15 +106,32 @@ function App() {
           </Button>
         </div>
       </div>
+
       <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>count is {count}</button>
+        <button onClick={() => setCount((c) => c + 1)}>count is {count}</button>
         <p>
           Edit <code>src/App.jsx</code> and save to test HMR
         </p>
       </div>
+
       <p className="read-the-docs">Click on the Vite and React logos to learn more</p>
     </>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <>
+      {/* ✅ 어디서든 고정으로 보이게 NavBar를 최상단에 */}
+      <NavBar />
+
+      {/* ✅ 페이지 영역 */}
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/trend" element={<Trend />} />
+        <Route path="/board" element={<Board />} />
+        <Route path="/signin" element={<SignIn />} />
+      </Routes>
+    </>
+  );
+}
