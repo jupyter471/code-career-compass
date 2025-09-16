@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { Box } from '@chakra-ui/react';
 import NavBar from './components/NavBar'; // ← 방금 만든 Chakra NavBar
 import reactLogo from './assets/react.svg';
@@ -121,10 +121,13 @@ function HomeDemo() {
 }
 
 export default function App() {
+  const location = useLocation();
+  const isSignupPage = location.pathname === '/signup';
+
   return (
     <>
-      {/* ✅ 어디서든 고정으로 보이게 NavBar를 최상단에 */}
-      <NavBar />
+      {/* ✅ Signup 페이지가 아닐 때만 NavBar 표시 */}
+      {!isSignupPage && <NavBar />}
 
       {/* ✅ 페이지 영역 */}
       <Routes>

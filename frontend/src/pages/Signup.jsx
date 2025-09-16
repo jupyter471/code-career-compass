@@ -32,9 +32,14 @@ function Signup() {
     navigate('/signin');
   };
 
+  const handleLogoClick = () => {
+    navigate('/');
+  };
+
   return (
     <Box
       minH="100vh"
+      w="100vw"
       display="flex"
       alignItems="center"
       justifyContent="center"
@@ -42,7 +47,14 @@ function Signup() {
       backgroundSize="cover"
       backgroundPosition="center"
       backgroundRepeat="no-repeat"
-      p={4}
+      backgroundAttachment="fixed"
+      p={0}
+      m={0}
+      position="fixed"
+      top={0}
+      left={0}
+      right={0}
+      bottom={0}
     >
       <Box>
         <VStack spacing={6} align="center" w="full" maxW="420px">
@@ -56,6 +68,9 @@ function Signup() {
               mx="auto"
               display="block"
               filter="brightness(0) invert(1)"
+              cursor="pointer"
+              onClick={handleLogoClick}
+              _hover={{ opacity: 0.8 }}
             />
           </Box>
 
