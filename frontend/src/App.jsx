@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { Box } from '@chakra-ui/react';
-import NavBar from './components/NavBar'; // ← 방금 만든 Chakra NavBar
+import NavBar from './components/NavBar';
 import reactLogo from './assets/react.svg';
 import viteLogo from '/vite.svg';
 import './App.css';
