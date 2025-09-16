@@ -12,6 +12,7 @@ import Home from './pages/Home';
 import Trend from './pages/Trend.jsx';
 import Board from './pages/Board.jsx';
 import SignIn from './pages/SignIn.jsx';
+import Signup from './pages/Signup.jsx';
 
 // 데모 홈을 그대로 쓰고 싶다면 컴포넌트로 감싸 홈 라우트에 배치
 function HomeDemo() {
@@ -131,6 +132,7 @@ export default function App() {
         <Route path="/trend" element={<Trend />} />
         <Route path="/board" element={<Board />} />
         <Route path="/signin" element={<SignIn />} />
+        <Route path="/signup" element={<Signup />} />
       </Routes>
     </>
   );
