@@ -34,6 +34,7 @@ function SignIn() {
   return (
     <Box
       minH="100vh"
+      w="100vw"
       display="flex"
       alignItems="center"
       justifyContent="center"
@@ -41,7 +42,14 @@ function SignIn() {
       backgroundSize="cover"
       backgroundPosition="center"
       backgroundRepeat="no-repeat"
-      p={4}
+      backgroundAttachment="fixed"
+      p={0}
+      m={0}
+      position="fixed"
+      top={0}
+      left={0}
+      right={0}
+      bottom={0}
     >
       <Box>
         <VStack spacing={6} align="center" w="full" maxW="380px">
