@@ -1,6 +1,5 @@
 import React from 'react';
 import { Box, Heading } from '@chakra-ui/react';
-import TechStackItemExamples from '../components/TechStackCardExamples';
 
 export default function Board() {
   return (

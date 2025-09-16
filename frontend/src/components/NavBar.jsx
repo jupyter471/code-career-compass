@@ -35,7 +35,7 @@ export default function NavBar() {
       transition="background-color 200ms ease, box-shadow 200ms ease"
       boxShadow={isScrolled ? "sm" : "none"}
       borderBottomWidth={isScrolled ? "1px" : "0"}
-      borderColor="neutral.darkGray"
+      // borderColor="neutral.darkGray"
       backdropFilter="saturate(180%) blur(6px)"
     >
       <Flex
