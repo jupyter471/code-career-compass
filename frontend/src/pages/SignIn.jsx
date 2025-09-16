@@ -31,6 +31,10 @@ function SignIn() {
     navigate('/signup');
   };
 
+  const handleLogoClick = () => {
+    navigate('/');
+  };
+
   return (
     <Box
       minH="100vh"
@@ -63,6 +67,9 @@ function SignIn() {
               mx="auto" // 가운데 정렬
               display="block"
               filter="brightness(0) invert(1)"
+              cursor="pointer"
+              onClick={handleLogoClick}
+              _hover={{ opacity: 0.8 }}
             />
           </Box>
 
