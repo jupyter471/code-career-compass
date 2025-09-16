@@ -1,10 +1,150 @@
-import React from "react";
-import { Box, Heading } from "@chakra-ui/react";
+import React, { useState } from 'react';
+import { Box, Text, VStack, HStack, Link, Image } from '@chakra-ui/react';
+import { useNavigate } from 'react-router-dom';
+import AuthInput from '../components/AuthInput';
+import Button from '../components/Button';
+import backgroundImage from '../assets/background.png';
+import logoWhite from '../assets/logo-white.png';
 
-export default function Board() {
+function SignIn() {
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({
+    email: '',
+    password: '',
+  });
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    // 로그인 로직 구현
+    console.log('SignIn data:', formData);
+  };
+
+  const handleSignUpClick = () => {
+    navigate('/signup');
+  };
+
   return (
-    <Box p={8}>
-      <Heading size="lg">로그인 페이지</Heading>
+    <Box
+      minH="100vh"
+      display="flex"
+      alignItems="center"
+      justifyContent="center"
+      backgroundImage={`url(${backgroundImage})`}
+      backgroundSize="cover"
+      backgroundPosition="center"
+      backgroundRepeat="no-repeat"
+      p={4}
+    >
+      <Box>
+        <VStack spacing={6} align="center" w="full" maxW="380px">
+          {/* Logo */}
+          <Box>
+            <Image
+              src={logoWhite}
+              alt="Code Career Compass"
+              boxSize="80px" // 가로세로 80px 고정
+              objectFit="contain" // 비율 깨지지 않게
+              mx="auto" // 가운데 정렬
+              display="block"
+              filter="brightness(0) invert(1)"
+            />
+          </Box>
+
+          {/* Title */}
+          <Text fontSize="2xl" fontWeight="bold" color="white" textAlign="center" mt={-2} mb={2}>
+            로그인
+          </Text>
+
+          {/* Form */}
+          <form onSubmit={handleSubmit}>
+            <VStack spacing={4} align="stretch">
+              {/* Email Input */}
+              <Box>
+                <Text color="white" mb={2} fontSize="sm" fontWeight="medium" textAlign="start">
+                  Email
+                </Text>
+                <AuthInput
+                  name="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  placeholder="Email"
+                  isRequired
+                  bg="white"
+                  borderColor="purple.300"
+                  _focus={{ borderColor: 'purple.400' }}
+                  borderRadius="xl"
+                  _placeholder={{ color: 'gray.400' }}
+                />
+              </Box>
+
+              {/* Password Input */}
+              <Box>
+                <Text color="white" mb={2} fontSize="sm" fontWeight="medium" textAlign="start">
+                  Password
+                </Text>
+                <AuthInput
+                  name="password"
+                  type="password"
+                  value={formData.password}
+                  onChange={handleInputChange}
+                  placeholder="Password"
+                  isRequired
+                  bg="white"
+                  borderColor="purple.300"
+                  _focus={{ borderColor: 'purple.400' }}
+                  borderRadius="xl"
+                  _placeholder={{ color: 'gray.400' }}
+                />
+              </Box>
+
+              {/* Sign Up Link */}
+              <HStack justify="center" mt={2}>
+                <Text color="white" fontSize="sm">
+                  아직 회원이 아니신가요?{' '}
+                  <Link
+                    color="white"
+                    textDecoration="underline"
+                    cursor="pointer"
+                    onClick={handleSignUpClick}
+                    _hover={{ color: 'purple.200' }}
+                  >
+                    Sign up
+                  </Link>
+                </Text>
+              </HStack>
+
+              {/* Sign In Button */}
+              <Button
+                type="submit"
+                size="md"
+                w="100%"
+                mt={4}
+                bg="purple.600"
+                color="white"
+                _hover={{ bg: 'purple.700' }}
+                _active={{ bg: 'purple.800' }}
+                borderRadius="xl"
+                fontWeight="medium"
+                fontSize="md"
+                py={4}
+              >
+                Sign In
+              </Button>
+            </VStack>
+          </form>
+        </VStack>
+      </Box>
     </Box>
   );
 }
+
+export default SignIn;
