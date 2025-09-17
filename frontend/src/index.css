@@ -1,8 +1,105 @@
+/* Pretendard 폰트 정의 */
+@font-face {
+  font-family: 'Pretendard';
+  src: url('/fonts/Pretendard-Light.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  src: url('/fonts/Pretendard-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  src: url('/fonts/Pretendard-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  src: url('/fonts/Pretendard-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  src: url('/fonts/Pretendard-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: 'Pretendard', system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
+}
 
+/* 강제로 Pretendard 폰트 적용 */
+* {
+  font-family: 'Pretendard', system-ui, Avenir, Helvetica, Arial, sans-serif !important;
+}
+
+html,
+body {
+  font-family: 'Pretendard', system-ui, Avenir, Helvetica, Arial, sans-serif !important;
+}
+
+/* Chakra UI 컴포넌트들에 강제 적용 */
+.chakra-button,
+.chakra-input,
+.chakra-text,
+.chakra-heading,
+.chakra-box,
+.chakra-stack,
+.chakra-vstack,
+.chakra-hstack {
+  font-family: 'Pretendard', system-ui, Avenir, Helvetica, Arial, sans-serif !important;
+}
+
+/* 모든 요소에 강제 적용 */
+div,
+span,
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+button,
+input,
+textarea,
+label {
+  font-family: 'Pretendard', system-ui, Avenir, Helvetica, Arial, sans-serif !important;
+}
+
+/* Chakra UI의 모든 클래스에 강제 적용 */
+[class*='chakra-'] {
+  font-family: 'Pretendard', system-ui, Avenir, Helvetica, Arial, sans-serif !important;
+}
+
+/* CSS-in-JS 스타일 덮어쓰기 */
+[data-theme] {
+  font-family: 'Pretendard', system-ui, Avenir, Helvetica, Arial, sans-serif !important;
+}
+
+/* 모든 인라인 스타일 덮어쓰기 */
+[style*='font-family'] {
+  font-family: 'Pretendard', system-ui, Avenir, Helvetica, Arial, sans-serif !important;
+}
+
+:root {
   color-scheme: light dark;
   color: rgba(255, 255, 255, 0.87);
   background-color: #242424;
@@ -29,6 +126,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
 }
+
 html, body {
   margin: 0;
   padding: 0;

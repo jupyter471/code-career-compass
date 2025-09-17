@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { Box } from '@chakra-ui/react';
-import NavBar from './components/NavBar'; // ← 방금 만든 Chakra NavBar
+import NavBar from './components/NavBar';
 import reactLogo from './assets/react.svg';
 import viteLogo from '/vite.svg';
 import './App.css';
@@ -12,6 +12,7 @@ import Home from './pages/Home';
 import Trend from './pages/Trend.jsx';
 import Board from './pages/Board.jsx';
 import SignIn from './pages/SignIn.jsx';
+import Signup from './pages/Signup.jsx';
 
 // 데모 홈을 그대로 쓰고 싶다면 컴포넌트로 감싸 홈 라우트에 배치
 function HomeDemo() {
@@ -120,10 +121,13 @@ function HomeDemo() {
 }
 
 export default function App() {
+  const location = useLocation();
+  const isAuthPage = location.pathname === '/signup' || location.pathname === '/signin';
+
   return (
     <>
-      {/* ✅ 어디서든 고정으로 보이게 NavBar를 최상단에 */}
-      <NavBar />
+      {/* ✅ 인증 페이지가 아닐 때만 NavBar 표시 */}
+      {!isAuthPage && <NavBar />}
 
       {/* ✅ 페이지 영역 */}
       <Routes>
@@ -131,6 +135,7 @@ export default function App() {
         <Route path="/trend" element={<Trend />} />
         <Route path="/board" element={<Board />} />
         <Route path="/signin" element={<SignIn />} />
+        <Route path="/signup" element={<Signup />} />
       </Routes>
     </>
   );
