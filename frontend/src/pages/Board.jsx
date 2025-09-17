@@ -1,47 +1,215 @@
-import React from 'react';
-import { Box, VStack, HStack, Text, Heading } from '@chakra-ui/react';
+import React, { useState, useEffect } from 'react';
+import { Box, VStack, HStack, Text, Heading, Spinner, Center } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import Card from '../components/Card';
+import TechStackCard from '../components/TechStackCard';
 
 export default function Board() {
   const navigate = useNavigate();
+
+  // 상태 관리
+  const [techStacks, setTechStacks] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // API 호출 시뮬레이션 (실제로는 API 호출로 대체)
+  useEffect(() => {
+    const fetchTechStacks = async () => {
+      try {
+        setIsLoading(true);
+        // TODO: 실제 API 호출로 대체
+        // const response = await api.getUserTechStacks();
+        // setTechStacks(response.data);
+
+        // 임시 데이터 (API 연동 후 제거)
+        setTimeout(() => {
+          // setTechStacks([]); // 빈 배열로 설정하여 "기술 스택 없음" 상태 테스트
+          setTechStacks([
+            // 기술 스택이 있는 경우 테스트용
+            { id: 1, name: 'JAVA', color: 'gray.800' },
+            { id: 2, name: 'Python', color: 'purple.600' },
+            { id: 3, name: 'Spring Boot', color: 'gray.800' },
+          ]);
+          setIsLoading(false);
+        }, 1000);
+      } catch (err) {
+        setError(err.message);
+        setIsLoading(false);
+      }
+    };
+
+    fetchTechStacks();
+  }, []);
 
   const handleAddTechCard = () => {
     navigate('/trend'); // 기술 스택 검색 페이지로 이동
   };
 
+  const handleTechCardClick = (techStack) => {
+    console.log(`${techStack.name} 카드 클릭됨`);
+    // 기술 관련 콘텐츠 페이지로 이동하는 로직
+    // navigate(`/tech/${techStack.id}`);
+  };
+
+  // 로딩 상태
+  if (isLoading) {
+    return (
+      <Box p={8} maxW="1200px" mx="auto">
+        <Center minH="400px">
+          <VStack spacing={4}>
+            <Spinner size="xl" color="primary.500" />
+            <Text color="gray.600">기술 스택을 불러오는 중...</Text>
+          </VStack>
+        </Center>
+      </Box>
+    );
+  }
+
+  // 에러 상태
+  if (error) {
+    return (
+      <Box p={8} maxW="1200px" mx="auto">
+        <Center minH="400px">
+          <VStack spacing={4}>
+            <Text color="red.500" fontSize="lg">
+              오류가 발생했습니다
+            </Text>
+            <Text color="gray.600">{error}</Text>
+          </VStack>
+        </Center>
+      </Box>
+    );
+  }
+
+  // 기술 스택이 없는 경우 (초기 상태)
+  if (techStacks.length === 0) {
+    return (
+      <Box p={8} maxW="1200px" mx="auto">
+        <VStack spacing={8} align="stretch">
+          {/* 헤더 */}
+          <Box>
+            <Heading size="2xl" textAlign="start" mb={2}>
+              ○○○님의 기술 대시보드
+            </Heading>
+            <VStack spacing={2} align="start">
+              <Text size="xl" color="gray.600">
+                현재 존재하는 기술 카드가 없습니다.
+              </Text>
+              <Text size="xl" color="gray.600">
+                '기술 카드 추가하기'를 눌러 ○○○님에게 필요한 기술 스택을 확인해보세요.
+              </Text>
+            </VStack>
+          </Box>
+
+          {/* 구분선 */}
+          <Box height="1px" bg="gray.200" my={4} />
+
+          {/* 기술 카드 추가하기 (중앙 배치) */}
+          <Box display="flex" justifyContent="center" alignItems="center" minH="400px">
+            <Card
+              variant="outlined"
+              isClickable
+              onClick={handleAddTechCard}
+              bg="white"
+              borderColor="gray.300"
+              borderWidth="2px"
+              borderStyle="dashed"
+              width="140px"
+              height="140px"
+              display="flex"
+              flexDirection="column"
+              justifyContent="center"
+              alignItems="center"
+              cursor="pointer"
+              _hover={{
+                borderColor: 'primary.500',
+                bg: 'primary.50',
+                transform: 'translateY(-2px)',
+                boxShadow: 'lg',
+              }}
+              transition="all 0.2s ease"
+            >
+              <VStack spacing={4} align="center">
+                {/* 플러스 아이콘 */}
+                <Box
+                  width="60px"
+                  height="60px"
+                  borderRadius="full"
+                  bg="gray.800"
+                  display="flex"
+                  alignItems="center"
+                  justifyContent="center"
+                  fontSize="24px"
+                  color="white"
+                  fontWeight="bold"
+                >
+                  +
+                </Box>
+
+                {/* 텍스트 */}
+                <VStack spacing={1} align="center">
+                  <Text fontSize="lg" fontWeight="600" color="gray.700">
+                    기술 카드
+                  </Text>
+                  <Text fontSize="lg" fontWeight="600" color="gray.700">
+                    추가하기
+                  </Text>
+                </VStack>
+              </VStack>
+            </Card>
+          </Box>
+        </VStack>
+      </Box>
+    );
+  }
+
+  // 기술 스택이 있는 경우
   return (
     <Box p={8} maxW="1200px" mx="auto">
       <VStack spacing={8} align="stretch">
         {/* 헤더 */}
         <Box>
-          <Heading size="lg" mb={2}>
+          <Heading size="2xl" textAlign="start" mb={2}>
             ○○○님의 기술 대시보드
           </Heading>
           <VStack spacing={2} align="start">
-            <Text color="gray.600">현재 존재하는 기술 카드가 없습니다.</Text>
-            <Text color="gray.600">
-              '기술 카드 추가하기'를 눌러 ○○○님에게 필요한 기술 스택을 확인해보세요.
+            <Text size="xl" color="gray.600">
+              ○○○님이 학습하고 싶다고 선택한 기술 스택이에요.
+            </Text>
+            <Text size="xl" color="gray.600">
+              카드를 클릭해서 기술 관련 콘텐츠를 확인해보세요.
             </Text>
           </VStack>
         </Box>
 
         {/* 구분선 */}
-        <Box height="1px" bg="gray.200" />
+        <Box height="1px" bg="gray.200" my={4} />
 
-        {/* 기술 카드 추가하기 */}
-        <Box display="flex" justifyContent="center" alignItems="center" minH="400px">
+        {/* 기술 카드들 */}
+        <HStack spacing={6} justify="center" wrap="wrap" mx={2}>
+          {/* 저장된 기술 스택 카드들 */}
+          {techStacks.map((techStack) => (
+            <TechStackCard
+              key={techStack.id}
+              name={techStack.name}
+              color={techStack.color || 'gray.800'}
+              size="lg"
+              isClickable
+              onClick={() => handleTechCardClick(techStack)}
+            />
+          ))}
+
+          {/* 기술 카드 추가하기 */}
           <Card
             variant="outlined"
-            size="lg"
             isClickable
             onClick={handleAddTechCard}
             bg="white"
             borderColor="gray.300"
             borderWidth="2px"
             borderStyle="dashed"
-            minHeight="300px"
-            width="300px"
+            width="140px"
+            height="140px"
             display="flex"
             flexDirection="column"
             justifyContent="center"
@@ -55,17 +223,17 @@ export default function Board() {
             }}
             transition="all 0.2s ease"
           >
-            <VStack spacing={4} align="center">
+            <VStack spacing={2} align="center">
               {/* 플러스 아이콘 */}
               <Box
-                width="60px"
-                height="60px"
+                width="40px"
+                height="40px"
                 borderRadius="full"
                 bg="gray.800"
                 display="flex"
                 alignItems="center"
                 justifyContent="center"
-                fontSize="24px"
+                fontSize="20px"
                 color="white"
                 fontWeight="bold"
               >
@@ -73,17 +241,17 @@ export default function Board() {
               </Box>
 
               {/* 텍스트 */}
-              <VStack spacing={1} align="center">
-                <Text fontSize="lg" fontWeight="600" color="gray.700">
+              <VStack spacing={0} align="center">
+                <Text fontSize="sm" fontWeight="600" color="gray.700">
                   기술 카드
                 </Text>
-                <Text fontSize="lg" fontWeight="600" color="gray.700">
+                <Text fontSize="sm" fontWeight="600" color="gray.700">
                   추가하기
                 </Text>
               </VStack>
             </VStack>
           </Card>
-        </Box>
+        </HStack>
       </VStack>
     </Box>
   );
