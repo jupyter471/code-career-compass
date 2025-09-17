@@ -10,6 +10,6 @@ resources:
 # 여기만 Jenkins가 갱신
 images:
   - name: j13b101.p.ssafy.io:30443/staging-myapp/frontend
-    newTag: "initial-tag"   
+    newTag: "65"   
   - name: j13b101.p.ssafy.io:30443/staging-myapp/backend
-    newTag: "initial-tag"   
+    newTag: "28"   
