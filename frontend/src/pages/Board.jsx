@@ -42,7 +42,7 @@ export default function Board() {
   }, []);
 
   const handleAddTechCard = () => {
-    navigate('/trend'); // 기술 스택 검색 페이지로 이동
+    navigate('/tech-stack-search'); // 기술 스택 검색 페이지로 이동
   };
 
   const handleTechCardClick = (techStack) => {

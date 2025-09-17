@@ -11,6 +11,7 @@ import Button from './components/Button.jsx';
 import Home from './pages/Home';
 import Trend from './pages/Trend.jsx';
 import Board from './pages/Board.jsx';
+import TechStackSearch from './pages/TechStackSearch.jsx';
 import SignIn from './pages/SignIn.jsx';
 import Signup from './pages/Signup.jsx';
 
@@ -134,6 +135,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/trend" element={<Trend />} />
         <Route path="/board" element={<Board />} />
+        <Route path="/tech-stack-search" element={<TechStackSearch />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/signup" element={<Signup />} />
       </Routes>
