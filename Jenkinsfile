@@ -41,12 +41,12 @@ spec:
     REGISTRY       = 'j13b101.p.ssafy.io:30443'
     PROJECT        = 'staging-myapp'
     HARBOR_CRED_ID = 'harbor-cred-id'
-    GITLAB_CRED_ID = 'gitlab-pat'       // GitLab PAT (Username/Password 타입)
+    GITLAB_CRED_ID = 'gitlab-pat'
     MANIFESTS_DIR  = 'manifests'
     FE_IMAGE       = "${REGISTRY}/${PROJECT}/frontend"
     BE_IMAGE       = "${REGISTRY}/${PROJECT}/backend"
     TAG            = "${env.BUILD_NUMBER}"
-    GIT_BRANCH     = "develop"          // Argo가 바라보는 브랜치와 동일
+    GIT_BRANCH     = "develop"
   }
 
   stages {
@@ -69,6 +69,7 @@ spec:
           def found = candidates.find { fileExists("${it}/Dockerfile") }
           if (!found) { error "❌ Frontend Dockerfile not found." }
           env.FRONT_CTX = found
+          echo "✅ FRONT_CTX=${env.FRONT_CTX}"
         }
       }
     }
@@ -77,11 +78,10 @@ spec:
       steps {
         script {
           def range = "HEAD~1..HEAD"
-          def backChangeCount  = sh(script: "git diff --name-only ${range} | grep -q '^backend/' || true; echo \$?", returnStdout: true).trim()
-          def frontChangeCount = sh(script: "git diff --name-only ${range} | grep -q \"^${env.FRONT_CTX}/\" || true; echo \$?", returnStdout: true).trim()
-
-          if (frontChangeCount == "0") { writeFile file: 'FRONT_CHANGED.flag', text: '' }
-          if (backChangeCount  == "0") { writeFile file: 'BACK_CHANGED.flag',  text: '' }
+          def backChange = sh(script: "git diff --name-only ${range} | grep -q '^backend/' || true; echo \$?", returnStdout: true).trim()
+          def frontChange = sh(script: "git diff --name-only ${range} | grep -q \"^${env.FRONT_CTX}/\" || true; echo \$?", returnStdout: true).trim()
+          if (frontChange == "0") { writeFile file: 'FRONT_CHANGED.flag', text: '' }
+          if (backChange  == "0") { writeFile file: 'BACK_CHANGED.flag',  text: '' }
         }
       }
     }
@@ -113,17 +113,49 @@ spec:
       }
     }
 
-    stage('Build & Push FRONTEND') {
-      when { expression { fileExists('FRONT_CHANGED.flag') } }
+    // === 추가: 디버그 단계 ===
+    stage('Debug: Flags & Paths') {
       steps {
         container('kaniko') {
-          sh ' /kaniko/executor --verbosity=info --context "${WORKSPACE}/${FRONT_CTX}" --dockerfile "${WORKSPACE}/${FRONT_CTX}/Dockerfile" --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} --skip-tls-verify '
+          sh '''
+            set -eux
+            echo "[DEBUG] FRONT_CHANGED.flag present?"; [ -f FRONT_CHANGED.flag ] && echo YES || echo NO || true
+            echo "[DEBUG] BACK_CHANGED.flag present?";  [ -f BACK_CHANGED.flag ]  && echo YES || echo NO || true
+
+            echo "[DEBUG] FRONT_CTX=${FRONT_CTX}"
+            echo "[DEBUG] WORKSPACE=${WORKSPACE}"
+            echo "[DEBUG] ls frontend ctx:"
+            ls -al "${WORKSPACE}/${FRONT_CTX}" || true
+
+            echo "[DEBUG] Last commit diff:"
+            git diff --name-only HEAD~1..HEAD || true
+          '''
         }
       }
     }
 
-    // === 여기부터 추가: kustomize 다운로드 + 태그 치환 + GitLab 커밋/푸시 ===
+    stage('Build & Push FRONTEND') {
+      when { expression { fileExists('FRONT_CHANGED.flag') } }
+      steps {
+        container('kaniko') {
+          sh '''
+            set -eux
+            echo "[INFO] Using context: ${WORKSPACE}/${FRONT_CTX}"
+            test -d "${WORKSPACE}/${FRONT_CTX}"
+            test -f "${WORKSPACE}/${FRONT_CTX}/Dockerfile"
 
+            /kaniko/executor \
+              --verbosity=info \
+              --context "${WORKSPACE}/${FRONT_CTX}" \
+              --dockerfile "${WORKSPACE}/${FRONT_CTX}/Dockerfile" \
+              --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} \
+              --skip-tls-verify
+          '''
+        }
+      }
+    }
+
+    // (이하 kustomize 준비/커밋 푸시 스테이지는 기존 그대로)
     stage('Prepare kustomize') {
       when { expression { fileExists('BACK_CHANGED.flag') || fileExists('FRONT_CHANGED.flag') } }
       steps {
@@ -152,38 +184,22 @@ spec:
               set -e
               cd ${MANIFESTS_DIR}
 
-              # kustomize로 이미지 태그 치환
               [ -f ../FRONT_CHANGED.flag ] && ../kustomize edit set image ${FE_IMAGE}=${FE_IMAGE}:${TAG} || true
               [ -f ../BACK_CHANGED.flag  ] && ../kustomize edit set image ${BE_IMAGE}=${BE_IMAGE}:${TAG} || true
 
-              echo "[INFO] Diff:"
-              git status --porcelain || true
-              git diff kustomization.yaml || true
-
-              # 커밋/푸시
               git config user.name  "Jenkins"
               git config user.email "jenkins@local"
               git add kustomization.yaml
-
               if git diff --cached --quiet; then
-                echo "[INFO] No manifest changes. Skip push."
-                exit 0
+                echo "[INFO] No manifest changes. Skip push."; exit 0
               fi
-
               git commit -m "ci: bump images to ${TAG}"
 
               GIT_URL=\$(git remote get-url origin)
               case "\$GIT_URL" in
-                https://*)
-                  AUTH_URL=\$(echo "\$GIT_URL" | sed -E "s#https://#https://${GL_USER}:${GL_PAT}@#")
-                  ;;
-                http://*)
-                  AUTH_URL=\$(echo "\$GIT_URL" | sed -E "s#http://#http://${GL_USER}:${GL_PAT}@#")
-                  ;;
-                *)
-                  echo "[WARN] Remote is not HTTP(S). Please switch checkout to HTTPS or set AUTH_URL manually."
-                  exit 1
-                  ;;
+                https://*) AUTH_URL=\$(echo "\$GIT_URL" | sed -E "s#https://#https://${GL_USER}:${GL_PAT}@#");;
+                http://*)  AUTH_URL=\$(echo "\$GIT_URL" | sed -E "s#http://#http://${GL_USER}:${GL_PAT}@#");;
+                *) echo "[WARN] Remote is not HTTP(S)."; exit 1;;
               esac
 
               git push "\$AUTH_URL" HEAD:${GIT_BRANCH}
