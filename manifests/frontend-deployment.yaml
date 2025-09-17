@@ -20,4 +20,16 @@ spec:
         image: j13b101.p.ssafy.io:30443/staging-myapp/frontend:65
         imagePullPolicy: Always
         ports:
-        - containerPort: 3000
+        - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 20

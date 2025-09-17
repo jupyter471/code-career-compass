@@ -1,0 +1,12 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: frontend-cert
+  namespace: staging
+spec:
+  secretName: staging-tls               # 프론트 Ingress가 참조하는 TLS 시크릿
+  dnsNames:
+    - j13b101.p.ssafy.io
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
