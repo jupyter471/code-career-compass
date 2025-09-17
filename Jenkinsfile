@@ -102,6 +102,7 @@ spec:
                 EOF
               """
             }
+          }
         }
       }
     }
@@ -110,12 +111,15 @@ spec:
       when { expression { fileExists('BACK_CHANGED.flag') } }
       steps {
         container('kaniko') {
-          sh ' /kaniko/executor --verbosity=info --context "${WORKSPACE}/backend" --dockerfile "${WORKSPACE}/backend/Dockerfile" --destination ${REGISTRY}/${PROJECT}/backend:${TAG} --skip-tls-verify '
+          retry(2) {
+            sh 'echo "[KANIKO OK] starting backend build..."'
+            sh ' /kaniko/executor --verbosity=info --context "${WORKSPACE}/backend" --dockerfile "${WORKSPACE}/backend/Dockerfile" --destination ${REGISTRY}/${PROJECT}/backend:${TAG} --skip-tls-verify '
+          }
         }
       }
     }
 
-    // === 추가: 디버그 단계 ===
+    // === 변경: 디버그를 git 컨테이너에서 실행 ===
     stage('Debug: Flags & Paths') {
       steps {
         container('git') {
@@ -137,19 +141,20 @@ spec:
       when { expression { fileExists('FRONT_CHANGED.flag') } }
       steps {
         container('kaniko') {
-          sh '''
-            set -eux
-            echo "[INFO] Using context: ${WORKSPACE}/${FRONT_CTX}"
-            test -d "${WORKSPACE}/${FRONT_CTX}"
-            test -f "${WORKSPACE}/${FRONT_CTX}/Dockerfile"
-
-            /kaniko/executor \
-              --verbosity=info \
-              --context "${WORKSPACE}/${FRONT_CTX}" \
-              --dockerfile "${WORKSPACE}/${FRONT_CTX}/Dockerfile" \
-              --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} \
-              --skip-tls-verify
-          '''
+          retry(2) {
+            sh 'echo "[KANIKO OK] starting frontend build..."'
+            sh '''
+              set -eux
+              test -d "${WORKSPACE}/${FRONT_CTX}"
+              test -f "${WORKSPACE}/${FRONT_CTX}/Dockerfile"
+              /kaniko/executor \
+                --verbosity=info \
+                --context "${WORKSPACE}/${FRONT_CTX}" \
+                --dockerfile "${WORKSPACE}/${FRONT_CTX}/Dockerfile" \
+                --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} \
+                --skip-tls-verify
+            '''
+          }
         }
       }
     }
