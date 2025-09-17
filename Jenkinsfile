@@ -77,14 +77,19 @@ spec:
     stage('Detect changes and Create Flags') {
       steps {
         script {
+          sh 'rm -f BACK_CHANGED.flag FRONT_CHANGED.flag || true'  // 깨끗이
           def range = "HEAD~1..HEAD"
-          def backChange = sh(script: "git diff --name-only ${range} | grep -q '^backend/' || true; echo \$?", returnStdout: true).trim()
-          def frontChange = sh(script: "git diff --name-only ${range} | grep -q \"^${env.FRONT_CTX}/\" || true; echo \$?", returnStdout: true).trim()
-          if (frontChange == "0") { writeFile file: 'FRONT_CHANGED.flag', text: '' }
-          if (backChange  == "0") { writeFile file: 'BACK_CHANGED.flag',  text: '' }
+          def backChangeCount  = sh(script: "git diff --name-only ${range} | grep -q '^backend/'  && echo 1 || echo 0", returnStdout: true).trim()
+          def frontChangeCount = sh(script: "git diff --name-only ${range} | grep -q \"^${env.FRONT_CTX}/\" && echo 1 || echo 0", returnStdout: true).trim()
+
+          if (backChangeCount.toInteger()  > 0) writeFile file: 'BACK_CHANGED.flag',  text: ''
+          if (frontChangeCount.toInteger() > 0) writeFile file: 'FRONT_CHANGED.flag', text: ''
+
+          echo "BACK_CHANGED=${backChangeCount}, FRONT_CHANGED=${frontChangeCount}"
         }
       }
     }
+
 
     stage('Harbor Auth') {
       when { expression { fileExists('BACK_CHANGED.flag') || fileExists('FRONT_CHANGED.flag') } }
@@ -107,57 +112,46 @@ spec:
       }
     }
 
-    stage('Build & Push BACKEND') {
-      when { expression { fileExists('BACK_CHANGED.flag') } }
+    stage('Build & Push IMAGES (kaniko one-shot)') {
       steps {
         container('kaniko') {
           retry(2) {
-            sh 'echo "[KANIKO OK] starting backend build..."'
-            sh ' /kaniko/executor --verbosity=info --context "${WORKSPACE}/backend" --dockerfile "${WORKSPACE}/backend/Dockerfile" --destination ${REGISTRY}/${PROJECT}/backend:${TAG} --skip-tls-verify '
-          }
-        }
-      }
-    }
-
-    // === 변경: 디버그를 git 컨테이너에서 실행 ===
-    stage('Debug: Flags & Paths') {
-      steps {
-        container('git') {
-          sh '''
-            set -eux
-            echo "[DEBUG] FRONT_CHANGED.flag?"; [ -f FRONT_CHANGED.flag ] && echo YES || echo NO || true
-            echo "[DEBUG] BACK_CHANGED.flag?";  [ -f BACK_CHANGED.flag ]  && echo YES || echo NO || true
-            echo "[DEBUG] FRONT_CTX=${FRONT_CTX}"
-            echo "[DEBUG] WORKSPACE=${WORKSPACE}"
-            ls -al "${WORKSPACE}/${FRONT_CTX}" || true
-            echo "[DEBUG] last commit diff:"
-            git diff --name-only HEAD~1..HEAD || true
-          '''
-        }
-      }
-    }
-
-    stage('Build & Push FRONTEND') {
-      when { expression { fileExists('FRONT_CHANGED.flag') } }
-      steps {
-        container('kaniko') {
-          retry(2) {
-            sh 'echo "[KANIKO OK] starting frontend build..."'
             sh '''
               set -eux
-              test -d "${WORKSPACE}/${FRONT_CTX}"
-              test -f "${WORKSPACE}/${FRONT_CTX}/Dockerfile"
-              /kaniko/executor \
-                --verbosity=info \
-                --context "${WORKSPACE}/${FRONT_CTX}" \
-                --dockerfile "${WORKSPACE}/${FRONT_CTX}/Dockerfile" \
-                --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} \
-                --skip-tls-verify
+
+              echo "[KANIKO] flags:"
+              [ -f BACK_CHANGED.flag ]  && echo "BACK_CHANGED=YES"  || echo "BACK_CHANGED=NO"
+              [ -f FRONT_CHANGED.flag ] && echo "FRONT_CHANGED=YES" || echo "FRONT_CHANGED=NO"
+              echo "[KANIKO] FRONT_CTX=${FRONT_CTX}"
+              echo "[KANIKO] WORKSPACE=${WORKSPACE}"
+
+              if [ -f BACK_CHANGED.flag ]; then
+                echo "[KANIKO] build BACKEND..."
+                /kaniko/executor --verbosity=info \
+                  --context "${WORKSPACE}/backend" \
+                  --dockerfile "${WORKSPACE}/backend/Dockerfile" \
+                  --destination ${REGISTRY}/${PROJECT}/backend:${TAG} \
+                  --skip-tls-verify
+              else
+                echo "[KANIKO] skip BACKEND (no changes)"
+              fi
+
+              if [ -f FRONT_CHANGED.flag ]; then
+                echo "[KANIKO] build FRONTEND..."
+                /kaniko/executor --verbosity=info \
+                  --context "${WORKSPACE}/${FRONT_CTX}" \
+                  --dockerfile "${WORKSPACE}/${FRONT_CTX}/Dockerfile" \
+                  --destination ${REGISTRY}/${PROJECT}/frontend:${TAG} \
+                  --skip-tls-verify
+              else
+                echo "[KANIKO] skip FRONTEND (no changes)"
+              fi
             '''
           }
         }
       }
     }
+
 
     // (이하 kustomize 준비/커밋 푸시 스테이지는 기존 그대로)
     stage('Prepare kustomize') {
