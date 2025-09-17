@@ -90,16 +90,18 @@ spec:
       when { expression { fileExists('BACK_CHANGED.flag') || fileExists('FRONT_CHANGED.flag') } }
       steps {
         container('kaniko') {
-          withCredentials([usernamePassword(credentialsId: env.HARBOR_CRED_ID, usernameVariable: 'U', passwordVariable: 'P')]) {
-            sh """
-              set -e
-              mkdir -p /kaniko/.docker
-              AUTH=\$(echo -n "${U}:${P}" | base64)
-              cat > /kaniko/.docker/config.json << EOF
-              { "auths": { "${REGISTRY}": { "auth": "\$AUTH" } } }
-              EOF
-            """
-          }
+          retry(2) {
+            sh 'echo "[KANIKO OK] attaching to kaniko container..."'
+            withCredentials([usernamePassword(credentialsId: env.HARBOR_CRED_ID, usernameVariable: 'U', passwordVariable: 'P')]) {
+              sh """
+                set -e
+                mkdir -p /kaniko/.docker
+                AUTH=\$(echo -n "${U}:${P}" | base64)
+                cat > /kaniko/.docker/config.json << EOF
+                { "auths": { "${REGISTRY}": { "auth": "\$AUTH" } } }
+                EOF
+              """
+            }
         }
       }
     }
@@ -116,18 +118,15 @@ spec:
     // === 추가: 디버그 단계 ===
     stage('Debug: Flags & Paths') {
       steps {
-        container('kaniko') {
+        container('git') {
           sh '''
             set -eux
-            echo "[DEBUG] FRONT_CHANGED.flag present?"; [ -f FRONT_CHANGED.flag ] && echo YES || echo NO || true
-            echo "[DEBUG] BACK_CHANGED.flag present?";  [ -f BACK_CHANGED.flag ]  && echo YES || echo NO || true
-
+            echo "[DEBUG] FRONT_CHANGED.flag?"; [ -f FRONT_CHANGED.flag ] && echo YES || echo NO || true
+            echo "[DEBUG] BACK_CHANGED.flag?";  [ -f BACK_CHANGED.flag ]  && echo YES || echo NO || true
             echo "[DEBUG] FRONT_CTX=${FRONT_CTX}"
             echo "[DEBUG] WORKSPACE=${WORKSPACE}"
-            echo "[DEBUG] ls frontend ctx:"
             ls -al "${WORKSPACE}/${FRONT_CTX}" || true
-
-            echo "[DEBUG] Last commit diff:"
+            echo "[DEBUG] last commit diff:"
             git diff --name-only HEAD~1..HEAD || true
           '''
         }
