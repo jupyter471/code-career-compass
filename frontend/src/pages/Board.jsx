@@ -88,14 +88,14 @@ export default function Board() {
         <VStack spacing={8} align="stretch">
           {/* 헤더 */}
           <Box>
-            <Heading size="2xl" textAlign="start" mb={2}>
+            <Heading size="2xl" fontWeight="700" textAlign="start" mb={2}>
               ○○○님의 기술 대시보드
             </Heading>
             <VStack spacing={2} align="start">
-              <Text size="xl" color="gray.600">
+              <Text size="xl" color="gray.600" fontWeight="500">
                 현재 존재하는 기술 카드가 없습니다.
               </Text>
-              <Text size="xl" color="gray.600">
+              <Text size="xl" color="gray.600" fontWeight="500">
                 '기술 카드 추가하기'를 눌러 ○○○님에게 필요한 기술 스택을 확인해보세요.
               </Text>
             </VStack>
@@ -169,14 +169,14 @@ export default function Board() {
       <VStack spacing={8} align="stretch">
         {/* 헤더 */}
         <Box>
-          <Heading size="2xl" textAlign="start" mb={2}>
+          <Heading size="2xl" fontWeight="700" textAlign="start" mb={2}>
             ○○○님의 기술 대시보드
           </Heading>
           <VStack spacing={2} align="start">
-            <Text size="xl" color="gray.600">
+            <Text size="xl" color="gray.600" fontWeight="500">
               ○○○님이 학습하고 싶다고 선택한 기술 스택이에요.
             </Text>
-            <Text size="xl" color="gray.600">
+            <Text size="xl" color="gray.600" fontWeight="500">
               카드를 클릭해서 기술 관련 콘텐츠를 확인해보세요.
             </Text>
           </VStack>
@@ -186,7 +186,7 @@ export default function Board() {
         <Box height="1px" bg="gray.200" my={4} />
 
         {/* 기술 카드들 */}
-        <HStack spacing={6} justify="center" wrap="wrap" mx={2}>
+        <Box display="flex" justifyContent="center" flexWrap="wrap" gap={6}>
           {/* 저장된 기술 스택 카드들 */}
           {techStacks.map((techStack) => (
             <TechStackCard
@@ -251,7 +251,7 @@ export default function Board() {
               </VStack>
             </VStack>
           </Card>
-        </HStack>
+        </Box>
       </VStack>
     </Box>
   );
