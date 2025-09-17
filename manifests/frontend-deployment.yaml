@@ -17,7 +17,7 @@ spec:
       - name: harbor-pull-secret
       containers:
       - name: frontend
-        image: j13b101.p.ssafy.io:30443/staging-myapp/frontend:initial-tag
+        image: j13b101.p.ssafy.io:30443/staging-myapp/frontend
         imagePullPolicy: Always
         ports:
         - containerPort: 80
