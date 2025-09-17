@@ -22,4 +22,5 @@ public class TagDate {
     private Tag tag;
 
     private int postCount;
+    // 임시 주석
 }
