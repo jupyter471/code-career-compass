@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { Box } from '@chakra-ui/react';
 import NavBar from './components/NavBar';
 import reactLogo from './assets/react.svg';
@@ -135,7 +135,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/trend" element={<Trend />} />
         <Route path="/board" element={<Board />} />
-        <Route path="/tech-stack-search" element={<TechStackSearch />} />
+        <Route path="/stacks/search" element={<TechStackSearch />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/signup" element={<Signup />} />
       </Routes>

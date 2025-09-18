@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Box, VStack, HStack, Text, Heading, Spinner, Center } from '@chakra-ui/react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import Card from '../components/Card';
 import TechStackCard from '../components/TechStackCard';
 
 export default function Board() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // 상태 관리
   const [techStacks, setTechStacks] = useState([]);
@@ -41,8 +42,30 @@ export default function Board() {
     fetchTechStacks();
   }, []);
 
+  // TechStackSearch에서 전달받은 새로운 기술 스택 추가
+  useEffect(() => {
+    if (location.state?.newTechStacks && location.state.newTechStacks.length > 0) {
+      setTechStacks((prev) => {
+        // 중복 제거를 위해 기존 기술 스택과 비교
+        const existingNames = prev.map((tech) => tech.name);
+        const newTechs = location.state.newTechStacks.filter(
+          (newTech) => !existingNames.includes(newTech.name),
+        );
+        return [...prev, ...newTechs];
+      });
+
+      // 성공 메시지 표시
+      console.log(
+        `기술 스택이 추가되었습니다! ${location.state.newTechStacks.length}개의 기술 스택이 대시보드에 추가되었습니다.`,
+      );
+
+      // state 초기화 (뒤로가기 시 중복 추가 방지)
+      navigate(location.pathname, { replace: true });
+    }
+  }, [location.state, navigate, location.pathname]);
+
   const handleAddTechCard = () => {
-    navigate('/tech-stack-search'); // 기술 스택 검색 페이지로 이동
+    navigate('/stacks/search'); // 기술 스택 검색 페이지로 이동
   };
 
   const handleTechCardClick = (techStack) => {
