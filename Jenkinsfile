@@ -177,11 +177,16 @@ pipeline {
         container('git') {
           sh '''
             set -e
-            apk add --no-cache curl >/dev/null
             K_VER=5.4.2
+            URL="https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${K_VER}/kustomize_v${K_VER}_linux_amd64.tar.gz"
+
             echo "[INFO] Downloading kustomize v${K_VER}"
-            curl -sSL -o kustomize.tar.gz \
-              https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${K_VER}/kustomize_v${K_VER}_linux_amd64.tar.gz
+            if command -v curl >/dev/null 2>&1; then
+              curl -fsSL -o kustomize.tar.gz "$URL"
+            else
+              wget -q -O kustomize.tar.gz "$URL"
+            fi
+
             tar -xzf kustomize.tar.gz
             chmod +x kustomize
             ./kustomize version || true
