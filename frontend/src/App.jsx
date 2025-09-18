@@ -21,7 +21,7 @@ function HomeDemo() {
   const [palette, setPalette] = useState('primary');
   const [demoLoading, setDemoLoading] = useState(false);
   const [demoDisabled, setDemoDisabled] = useState(false);
-
+  console.log("jenkins test1");
   return (
     <>
       <div>
