@@ -8,7 +8,7 @@ spec:
   containers:
   - name: kaniko
     image: gcr.io/kaniko-project/executor:debug
-    command: ["/bin/sh", "-c"]
+    command: ["/busybox/sh", "-c"]
     args: ["sleep 3600000"]
     tty: true
     resources:
