@@ -12,6 +12,7 @@ import Home from './pages/Home';
 import Trend from './pages/Trend.jsx';
 import Board from './pages/Board.jsx';
 import TechStackSearch from './pages/TechStackSearch.jsx';
+import TechDetail from './pages/TechDetail.jsx';
 import SignIn from './pages/SignIn.jsx';
 import Signup from './pages/Signup.jsx';
 
@@ -136,6 +137,7 @@ export default function App() {
         <Route path="/trend" element={<Trend />} />
         <Route path="/board" element={<Board />} />
         <Route path="/stacks/search" element={<TechStackSearch />} />
+        <Route path="/stacks/:id" element={<TechDetail />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/signup" element={<Signup />} />
       </Routes>

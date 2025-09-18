@@ -70,8 +70,8 @@ export default function Board() {
 
   const handleTechCardClick = (techStack) => {
     console.log(`${techStack.name} 카드 클릭됨`);
-    // 기술 관련 콘텐츠 페이지로 이동하는 로직
-    // navigate(`/tech/${techStack.id}`);
+    // 기술 스택 세부 페이지로 이동
+    navigate(`/stacks/${techStack.name.toLowerCase()}`);
   };
 
   // 로딩 상태
