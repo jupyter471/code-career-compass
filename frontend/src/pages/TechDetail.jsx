@@ -119,15 +119,24 @@ export default function TechDetail() {
                 {techData.description}
               </Text>
             </VStack>
-            <IconButton
-              aria-label="북마크"
-              icon={isBookmarked ? '🔖' : '📖'}
-              variant="ghost"
-              size="lg"
+            <Box
+              as="button"
               onClick={handleBookmark}
+              fontSize="2xl"
               color={isBookmarked ? 'primary.500' : 'gray.400'}
-            />
+              _hover={{
+                color: isBookmarked ? 'primary.600' : 'gray.500',
+                bg: 'gray.100',
+              }}
+              transition="all 0.2s ease-in-out"
+              cursor="pointer"
+              p={2}
+              borderRadius="md"
+            >
+              {isBookmarked ? '🔖' : '📖'}
+            </Box>
           </HStack>
+          <Box borderBottom="1px solid" borderColor="gray.200" mt={6} />
         </Box>
 
         {/* 메인 컨텐츠 영역 */}
@@ -145,10 +154,10 @@ export default function TechDetail() {
                     관심도 추이
                   </Heading>
                 </HStack>
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color="gray.600" textAlign="start">
                   {techData.name} 관련 스택오버플로우 질문 수 (연도별)
                 </Text>
-                <Text fontSize="sm" color="gray.800" fontWeight="600">
+                <Text fontSize="sm" color="gray.800" fontWeight="600" textAlign="end">
                   2025년 상반기 게시글 수: 3,256
                 </Text>
                 {/* TODO: 실제 차트 컴포넌트로 대체 */}
@@ -169,7 +178,7 @@ export default function TechDetail() {
             </Card>
 
             {/* 우측: 선배들의 발자취 */}
-            <Card variant="unstyled" size="lg" height="100%">
+            <Box height="100%" p={12}>
               <VStack spacing={4} align="stretch" height="100%">
                 <HStack spacing={2} align="center">
                   <Text fontSize="lg" fontWeight="600" color="gray.800">
@@ -179,23 +188,25 @@ export default function TechDetail() {
                     선배들의 발자취
                   </Heading>
                 </HStack>
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color="gray.600" textAlign="start" mb={2}>
                   {techData.name}와 함께 자주 사용되는 기술 스택
                 </Text>
 
-                <VStack spacing={3} align="stretch" flex="1">
+                <VStack spacing={4} align="stretch" flex="1">
                   {techData.relatedTechs.map((tech, index) => (
                     <Box
                       key={index}
                       bg="white"
                       border="1px solid"
-                      borderColor="gray.200"
+                      borderColor="primary.300"
                       borderRadius="md"
                       p={4}
                       cursor="pointer"
                       _hover={{
-                        borderColor: 'primary.300',
+                        borderColor: 'primary.500',
                         bg: 'primary.50',
+                        transform: 'translateY(-2px)',
+                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
                       }}
                       transition="all 0.2s ease-in-out"
                       onClick={() =>
@@ -204,8 +215,8 @@ export default function TechDetail() {
                     >
                       <VStack spacing={2} align="stretch">
                         <HStack justify="space-between" align="flex-start">
-                          <VStack align="flex-start" spacing={1}>
-                            <Text fontSize="md" fontWeight="600" color="gray.800">
+                          <VStack align="center" spacing={2}>
+                            <Text fontSize="xl" fontWeight="600" color="gray.800">
                               {tech.name}
                             </Text>
                           </VStack>
@@ -215,7 +226,7 @@ export default function TechDetail() {
                   ))}
                 </VStack>
               </VStack>
-            </Card>
+            </Box>
           </SimpleGrid>
 
           {/* 하단: 인기 컨텐츠 */}
@@ -296,10 +307,20 @@ export default function TechDetail() {
               </Box>
 
               <Button
-                variant="solid"
+                mt={4}
+                borderColor="primary.500"
+                borderWidth="2px"
+                variant="outline"
                 colorPalette="primary"
-                size="sm"
+                size="lg"
                 alignSelf="center"
+                bg="white"
+                color="primary.500"
+                _hover={{
+                  bg: 'primary.50',
+                  borderColor: 'primary.600',
+                  color: 'primary.600',
+                }}
                 onClick={() =>
                   window.open(
                     `https://stackoverflow.com/questions/tagged/${techData.name.toLowerCase()}`,
