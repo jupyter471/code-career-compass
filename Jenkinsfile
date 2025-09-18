@@ -182,10 +182,12 @@ spec:
       }
       steps {
         container('git') {
-          withCredentials([string(credentialsId: env.GITLAB_CRED_ID, variable: 'GL_PAT')]) {
+          withCredentials([string(credentialsId: env.GITLAB_CRED_ID, usernameVariable: 'GL_USER', passwordVariable: 'GL_PAT')]) {
             sh '''
               set -eux
-  
+              git config --global --add safe.directory "$WORKSPACE"
+              git config --global --add safe.directory "$WORKSPACE/${MANIFESTS_DIR}"
+
               echo "[INFO] verify git worktree"
               git -C "$WORKSPACE" rev-parse --is-inside-work-tree
 
@@ -210,6 +212,7 @@ spec:
                 # PAT로 인증(원격 URL을 바꾸지 않고 헤더 주입)
                 git -C "$WORKSPACE" config http.https://lab.ssafy.com/.extraHeader "Authorization: Bearer ${GL_PAT}"
                 git -C "$WORKSPACE" push origin ${GIT_BRANCH}
+                git -C "$WORKSPACE" config --unset-all http.https://lab.ssafy.com/.extraHeader || true
               else
                 echo "[INFO] No manifest changes to commit."
               fi
