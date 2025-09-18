@@ -20,7 +20,7 @@ function HomeDemo() {
   const [palette, setPalette] = useState('primary');
   const [demoLoading, setDemoLoading] = useState(false);
   const [demoDisabled, setDemoDisabled] = useState(false);
-  console.log('임시 테스트28')
+  console.log("jenkins test1");
   return (
     <>
       <div>

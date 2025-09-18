@@ -94,20 +94,49 @@ pipeline {
     stage('Detect changes and Create Flags') {
       steps {
         script {
+          // 깃 이력이 얕게 내려왔을 수도 있으니 최소 히스토리는 확보
           sh '''
             set -e
             rm -f BACK_CHANGED.flag FRONT_CHANGED.flag || true
 
-            # 원격 최신 브랜치와의 공통 조상부터 HEAD까지 변경 파일 목록
-            git fetch --no-tags origin ${GIT_BRANCH}
-            BASE=$(git merge-base HEAD origin/${GIT_BRANCH})
-            CHANGED=$(git diff --name-only ${BASE}..HEAD || true)
+            # 안전용: origin/<branch> 최신/직전 참조 확보
+            git fetch --no-tags --prune origin ${GIT_BRANCH} || true
 
-            echo "CHANGED SINCE ${BASE}..HEAD:"
+            # ➊ 가장 선호: 이전 "성공" 빌드의 SHA
+            BASE="${GIT_PREVIOUS_SUCCESSFUL_COMMIT}"
+
+            # ➋ 없으면 이전 빌드 SHA
+            if [ -z "$BASE" ] && [ -n "${GIT_PREVIOUS_COMMIT}" ]; then
+              BASE="${GIT_PREVIOUS_COMMIT}"
+            fi
+
+            # ➌ 그것도 없으면 원격 브랜치의 직전 상태(reflog) 시도
+            if [ -z "$BASE" ]; then
+              PREV=$(git rev-parse origin/${GIT_BRANCH}@{1} 2>/dev/null || true)
+              if [ -n "$PREV" ]; then
+                BASE="$PREV"
+              fi
+            fi
+
+            # ➍ 최후 수단: 로컬 HEAD의 바로 이전 커밋
+            if [ -z "$BASE" ]; then
+              BASE=$(git rev-parse HEAD~1)
+            fi
+
+            echo "[DIFF BASE] $BASE"
+            echo "[DIFF HEAD] $(git rev-parse HEAD)"
+
+            RANGE="$BASE..HEAD"
+            CHANGED=$(git diff --name-only $RANGE || true)
+
+            echo "==== CHANGED FILES ($RANGE) ===="
             echo "${CHANGED}"
 
-            echo "${CHANGED}" | grep -q '^backend/'   && touch BACK_CHANGED.flag  || true
-            echo "${CHANGED}" | grep -q "^${FRONT_CTX}/" && touch FRONT_CHANGED.flag || true
+            # 백엔드/프론트 변화 플래그 생성
+            echo "${CHANGED}" | grep -q '^backend/'       && touch BACK_CHANGED.flag  || true
+            echo "${CHANGED}" | grep -q "^${FRONT_CTX}/"   && touch FRONT_CHANGED.flag || true
+
+            echo "[FLAGS] BACK_CHANGED=$([ -f BACK_CHANGED.flag ] && echo YES || echo NO), FRONT_CHANGED=$([ -f FRONT_CHANGED.flag ] && echo YES || echo NO)"
           '''
         }
       }
