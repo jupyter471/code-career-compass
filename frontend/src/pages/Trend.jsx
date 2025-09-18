@@ -1,10 +1,481 @@
-import React from "react";
-import { Box, Heading } from "@chakra-ui/react";
+// src/components/Trend.jsx
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Box,
+  Button,
+  Text,
+  Spinner,
+  useBreakpointValue,
+  VisuallyHidden,
+  Heading,
+} from "@chakra-ui/react";
+import { motion, AnimatePresence } from "framer-motion";
+import boardBg from "../assets/background.png";
 
-export default function Trend() {
+/* ── Dummy data ─────────────────────────────────────────────── */
+const DUMMY_ALL = [
+  { name: "Java", totalPost: 19420 }, { name: "Spring", totalPost: 18110 },
+  { name: "Node.js", totalPost: 15480 }, { name: "React", totalPost: 14820 },
+  { name: "AWS", totalPost: 12100 }, { name: "Docker", totalPost: 10350 },
+  { name: "Kotlin", totalPost: 9850 }, { name: "Python", totalPost: 21010 },
+  { name: "TypeScript", totalPost: 17520 }, { name: "Next.js", totalPost: 8220 },
+  { name: "NestJS", totalPost: 6790 }, { name: "MySQL", totalPost: 14330 },
+  { name: "MongoDB", totalPost: 11240 }, { name: "Redis", totalPost: 7350 },
+  { name: "Kubernetes", totalPost: 9600 }, { name: "JPA", totalPost: 11850 },
+  { name: "Vue", totalPost: 9200 }, { name: "Django", totalPost: 8800 },
+  { name: "C#", totalPost: 7200 }, { name: "Go", totalPost: 6900 },
+  { name: "C", totalPost: 5800 }, { name: "Swift", totalPost: 6100 },
+  { name: "Flutter", totalPost: 8400 }, { name: "React Native", totalPost: 5600 },
+  { name: "GraphQL", totalPost: 7700 }, { name: "ElasticSearch", totalPost: 6400 },
+  { name: "Git", totalPost: 9900 }, { name: "Linux", totalPost: 9100 },
+];
+const DUMMY_BY_YEAR = {
+  2021: DUMMY_ALL.slice(0, 16),
+  2022: DUMMY_ALL.slice(0, 18),
+  2023: DUMMY_ALL.slice(0, 20),
+  2024: DUMMY_ALL.slice(0, 24),
+  2025: DUMMY_ALL,
+};
+
+/* ── Quadtree (충돌 후보만 검사) ────────────────────────────── */
+class Quadtree {
+  constructor(bound, cap = 6, depth = 0, maxDepth = 10) {
+    this.bound = bound; this.cap = cap; this.depth = depth; this.maxDepth = maxDepth;
+    this.items = []; this.divided = false;
+  }
+  _subdivide() {
+    const { x, y, w, h } = this.bound, hw = w/2, hh = h/2;
+    this.nw = new Quadtree({ x, y, w: hw, h: hh }, this.cap, this.depth+1, this.maxDepth);
+    this.ne = new Quadtree({ x: x+hw, y, w: hw, h: hh }, this.cap, this.depth+1, this.maxDepth);
+    this.sw = new Quadtree({ x, y: y+hh, w: hw, h: hh }, this.cap, this.depth+1, this.maxDepth);
+    this.se = new Quadtree({ x: x+hw, y: y+hh, w: hw, h: hh }, this.cap, this.depth+1, this.maxDepth);
+    this.divided = true;
+  }
+  _overlap(a,b){return !(a.x+a.w<=b.x||a.x>=b.x+b.w||a.y+a.h<=b.y||a.y>=b.y+b.h);}
+  insert(rect){
+    const b=this.bound;
+    if (rect.x+rect.w<b.x||rect.x>b.x+b.w||rect.y+rect.h<b.y||rect.y>b.y+b.h) return false;
+    if (this.items.length<this.cap || this.depth>=this.maxDepth){this.items.push(rect);return true;}
+    if(!this.divided) this._subdivide();
+    return this.nw.insert(rect)||this.ne.insert(rect)||this.sw.insert(rect)||this.se.insert(rect);
+  }
+  query(range, out=[]){
+    const b=this.bound;
+    if (range.x+range.w<b.x||range.x>b.x+b.w||range.y+range.h<b.y||range.y>b.y+b.h) return out;
+    for(const it of this.items) if(this._overlap(range,it)) out.push(it);
+    if(this.divided){this.nw.query(range,out);this.ne.query(range,out);this.sw.query(range,out);this.se.query(range,out);}
+    return out;
+  }
+}
+
+/* ── WordCloud: 상대 크기 + 전역 스케일 이진탐색(모두 들어오게) ── */
+function WordCloud({
+  items,
+  width,
+  height,
+  minFont,
+  maxFont,
+  fontFamily = "'Pretendard Variable','Noto Sans KR',system-ui,sans-serif",
+}) {
+  const canvasRef = useRef(null);
+  if (!canvasRef.current) canvasRef.current = document.createElement("canvas");
+  const ctx = canvasRef.current.getContext("2d");
+
+  // ---- Tooltip state ----
+  const [hoveredItem, setHoveredItem] = useState(null);
+  const [tooltip, setTooltip] = useState(null);
+
+  // 상대 크기(감마 보정)
+  const relSized = useMemo(() => {
+    if (!items.length) return [];
+    const vals = items.map(d => Math.max(1, d.totalPost || 1));
+    const vmin = Math.min(...vals), vmax = Math.max(...vals);
+    const gamma = 1.2;
+    return items
+      .map((d, i) => {
+        const t = vmin === vmax ? 0.5 : (vals[i] - vmin) / (vmax - vmin);
+        const rel = Math.pow(t, gamma);
+        const relClamped = 0.3 + rel * 0.7; // 0.3 ~ 1.0
+        return { ...d, rel: relClamped };
+      })
+      .sort((a, b) => b.rel - a.rel);
+  }, [items]);
+
+  // 글자 크기 측정(굵기/여유 포함)
+  const measure = (text, fs) => {
+    ctx.font = `800 ${fs}px ${fontFamily}`;
+    const m = ctx.measureText(text);
+    const w = Math.ceil(m.width);
+    const asc = typeof m.actualBoundingBoxAscent === "number" ? m.actualBoundingBoxAscent : fs * 0.85;
+    const des = typeof m.actualBoundingBoxDescent === "number" ? m.actualBoundingBoxDescent : fs * 0.25;
+    const h = Math.ceil(Math.max(asc + des, fs * 1.2));
+    return { w, h };
+  };
+
+  // 레이아웃 계산(이진 탐색 + 링 배치)
+  const layout = useMemo(() => {
+    if (!width || !height || !relSized.length) return [];
+
+    class QT { // (간단 버전)
+      constructor(b, cap = 6, d = 0, md = 10) { this.b=b; this.c=cap; this.d=d; this.md=md; this.i=[]; this.dv=false; }
+      _sv(){const {x,y,w,h}=this.b,hw=w/2,hh=h/2;this.nw=new QT({x,y,w:hw,h:hh},this.c,this.d+1,this.md);
+        this.ne=new QT({x:x+hw,y,w:hw,h:hh},this.c,this.d+1,this.md);
+        this.sw=new QT({x,y:y+hh,w:hw,h:hh},this.c,this.d+1,this.md);
+        this.se=new QT({x:x+hw,y:y+hh,w:hw,h:hh},this.c,this.d+1,this.md);this.dv=true;}
+      _ov(a,b){return !(a.x+a.w<=b.x||a.x>=b.x+b.w||a.y+a.h<=b.y||a.y>=b.y+b.h);}
+      _cn(b,r){return !(r.x+r.w<b.x||r.x>b.x+b.w||r.y+r.h<b.y||r.y>b.y+b.h);}
+      insert(r){if(!this._cn(this.b,r))return false;if(this.i.length<this.c||this.d>=this.md){this.i.push(r);return true;}
+        if(!this.dv)this._sv();return this.nw.insert(r)||this.ne.insert(r)||this.sw.insert(r)||this.se.insert(r);}
+      query(r,f=[]){if(!this._cn(this.b,r))return f;for(const it of this.i)if(this._ov(r,it))f.push(it);
+        if(this.dv){this.nw.query(r,f);this.ne.query(r,f);this.sw.query(r,f);this.se.query(r,f);}return f;}
+    }
+
+    const PAD = 0.12, RING = 0.03, SLOT_BASE = 36;
+    const cx = width / 2, cy = height / 2;
+
+    const placeAllWithScale = (g) => {
+      const qt = new QT({ x: 0, y: 0, w: width, h: height }, 6, 0, 9);
+      const out = new Array(relSized.length);
+      const noOverlap = (box) => {
+        const near = qt.query({ x: box.x - 6, y: box.y - 6, w: box.w + 12, h: box.h + 12 });
+        return near.every(b => !(b.x + b.w > box.x && b.x < box.x + box.w && b.y + b.h > box.y && b.y < box.y + box.h));
+      };
+
+      const ringStep = Math.max(16, Math.round(Math.min(width, height) * RING));
+      const maxR = Math.sqrt(cx * cx + cy * cy);
+
+      for (let idx = 0; idx < relSized.length; idx++) {
+        const d = relSized[idx];
+        const base = minFont + d.rel * (maxFont - minFont);
+        const fs = Math.max(10, Math.round(base * g));
+        const { w, h } = measure(d.name, fs);
+        const pad = Math.max(8, Math.round(fs * PAD));
+        let placed = null;
+
+        for (let r = 0; r <= maxR; r += ringStep) {
+          const circ = 2 * Math.PI * (r + 1);
+          const slots = Math.max(10, Math.floor(circ / Math.max(SLOT_BASE, w + pad * 1.4)));
+          for (let i = 0; i < slots; i++) {
+            const theta = (i / slots) * Math.PI * 2 + (r % 360) * 0.017;
+            const x = Math.round(cx + r * Math.cos(theta) - w / 2);
+            const y = Math.round(cy + r * Math.sin(theta) - h / 2);
+            const box = { x: x - pad, y: y - pad, w: w + pad * 2, h: h + pad * 2 };
+            if (box.x < 0 || box.y < 0 || box.x + box.w > width || box.y + box.h > height) continue;
+            if (!noOverlap(box)) continue;
+            QT.prototype.insert.call(qt, box);
+            placed = { x: box.x + pad, y: box.y + pad, w, h, fs };
+            break;
+          }
+          if (placed) break;
+        }
+        if (!placed) return null;
+        out[idx] = placed;
+      }
+      return out;
+    };
+
+    // 이진탐색으로 전부 들어오는 최대 스케일 탐색
+    let lo = 0.3, hi = 1.6, best = null;
+    for (let k = 0; k < 18; k++) {
+      const mid = (lo + hi) / 2;
+      const attempt = placeAllWithScale(mid);
+      if (attempt) { best = attempt; lo = mid; } else { hi = mid; }
+    }
+    const placed = best ?? placeAllWithScale(lo) ?? [];
+
+    return relSized.map((d, i) => ({
+      ...d,
+      _layout: placed[i] ? { x: placed[i].x, y: placed[i].y, w: placed[i].w, h: placed[i].h, fontSize: placed[i].fs } : null,
+    }));
+  }, [relSized, width, height, minFont, maxFont]);
+
+  /* ---------- 단어 컴포넌트: 처음 한 번만 등장 애니메이션 ---------- */
+  const Word = React.memo(function Word({ node, index, onEnter, onLeave }) {
+    const didAnimateRef = useRef(false);
+    useEffect(() => { didAnimateRef.current = true; }, []);
+    const initial = didAnimateRef.current ? false : { opacity: 0, y: -8 };
+
+    const MotionBox = motion(Box);
+    return (
+      <MotionBox
+        position="absolute"
+        style={{ left: node._layout.x, top: node._layout.y, whiteSpace: "nowrap" }}
+        initial={initial}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, delay: index * 0.02 }}
+        onMouseEnter={() => onEnter(node)}
+        onMouseLeave={onLeave}
+        whileHover={{ scale: 1.12, y: -4, zIndex: 10 }}
+      >
+        <Text
+          fontFamily="'Pretendard Variable','Noto Sans KR',system-ui,sans-serif"
+          fontWeight={800}
+          fontSize={`${node._layout.fontSize}px`}
+          color="white"
+          lineHeight="1.2"
+          letterSpacing="-0.02em"
+          textShadow="0 2px 12px rgba(0,0,0,0.35)"
+          userSelect="none"
+        >
+          {node.name}
+        </Text>
+      </MotionBox>
+    );
+  });
+
+  /* ---------- 툴팁/리더라인 위치 계산: 보드 내부로 플립 + 클램프 ---------- */
+  const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
+  const computeTooltip = (node) => {
+    if (!node || !node._layout) return null;
+    const W = 260, H = 90, GAP = 12, MARGIN = 8;
+    const { x, y, w, h } = node._layout;
+    const cxw = x + w / 2;
+
+    const enoughBottom = y + h + GAP + H <= height - MARGIN;
+    let topY = enoughBottom ? y + h + GAP : y - GAP - H;
+    const leftX = clamp(cxw - W / 2, MARGIN, width - W - MARGIN);
+
+    const fromX = cxw;
+    const fromY = enoughBottom ? y + h : y;
+    const toX = clamp(cxw, leftX + 10, leftX + W - 10);
+    const toY = enoughBottom ? topY : topY + H;
+
+    return { x: leftX, y: topY, w: W, h: H, fromX, fromY, toX, toY };
+  };
+
+  const handleEnter = (node) => {
+    setHoveredItem(node);
+    setTooltip(computeTooltip(node));
+  };
+  const handleLeave = () => {
+    setHoveredItem(null);
+    setTooltip(null);
+  };
+
   return (
-    <Box p={8}>
-      <Heading size="lg">트렌드 페이지</Heading>
+    <Box position="relative" w={width} h={height} overflow="hidden">
+      {layout.filter(d => d._layout).map((d, i) => (
+        <Word key={d.name} node={d} index={i} onEnter={handleEnter} onLeave={handleLeave} />
+      ))}
+
+      {/* 리더라인 & 툴팁 */}
+      <AnimatePresence>
+        {hoveredItem && tooltip && (
+          <>
+            <Box position="absolute" inset={0} pointerEvents="none" zIndex={10}>
+              <motion.svg width="100%" height="100%">
+                <motion.path
+                  d={`M${tooltip.fromX},${tooltip.fromY} L${tooltip.toX},${tooltip.toY}`}
+                  stroke="rgba(255,255,255,0.85)"
+                  strokeWidth="2"
+                  fill="none"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  exit={{ pathLength: 0 }}
+                  transition={{ duration: 0.25 }}
+                />
+              </motion.svg>
+            </Box>
+            <motion.div
+              style={{
+                position: "absolute",
+                top: tooltip.y,
+                left: tooltip.x,
+                width: tooltip.w,
+                height: tooltip.h,
+                zIndex: 11,
+                pointerEvents: "none",
+              }}
+              initial={{ opacity: 0, scale: 0.96, y: -4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 4 }}
+              transition={{ duration: 0.18 }}
+            >
+              <Box
+                bg="rgba(33,37,43,0.94)"
+                p={4}
+                borderRadius="12px"
+                boxShadow="0 10px 24px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.12)"
+              >
+                <Text fontSize="lg" fontWeight="bold" color="font.offWhite" noOfLines={1}>
+                  {hoveredItem.name}
+                </Text>
+                <Text fontSize="sm" color="whiteAlpha.700">
+                  Total Posts: {hoveredItem.totalPost.toLocaleString()}
+                </Text>
+              </Box>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </Box>
+  );
+}
+
+/* ── YearTabs (top=20, 가운데 정렬, active 캡슐) ───────────────── */
+const MotionBox2 = motion(Box);
+function YearTabs({ value, onChange }) {
+  const years = [2021, 2022, 2023, 2024, 2025, "ALL"];
+  return (
+    <Box
+      position="absolute"
+      top="20px"
+      left="0"
+      right="0"
+      display="flex"
+      justifyContent="center"
+      gap={{ base: 2, md: 3 }}
+      zIndex={2}
+      pointerEvents="none"
+    >
+      {years.map((y) => {
+        const active = value === y;
+        return (
+          <Box key={y} position="relative" pointerEvents="auto">
+            {active && (
+              <MotionBox2
+                layoutId="tabActivePill"
+                position="absolute"
+                inset="-8px -12px"
+                borderRadius="18px"
+                bg="colorPalette.accent.11"
+                boxShadow="0 10px 24px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.12)"
+              />
+            )}
+            <Button
+              variant="ghost"
+              onClick={() => onChange(y)}
+              px={{ base: 3, md: 4 }}
+              h={{ base: 8, md: 10 }}
+              borderRadius="14px"
+              color="font.offWhite"
+              _hover={{ color: "font.offWhite" }}
+              bg="transparent"
+              position="relative"
+              zIndex={1}
+            >
+              {y === "ALL"
+                ? <Text fontSize={{ base: "sm", md: "md" }} fontWeight={800}>ALL</Text>
+                : <Text fontSize={{ base: "md", md: "lg" }} fontWeight={700}>{y}</Text>}
+              <VisuallyHidden>{active ? "선택됨" : ""}</VisuallyHidden>
+            </Button>
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
+
+/* ── Main (Trend) ───────────────────────────────────────────── */
+export default function Trend() {
+  const [tab, setTab] = useState("ALL");
+  const boardRef = useRef(null);
+  const [rect, setRect] = useState({ w: 0, h: 0 });
+
+  const cloudPadding = useBreakpointValue({ base: 16, md: 24, lg: 32 }) ?? 24;
+  const minFont = useBreakpointValue({ base: 12, md: 16 }) ?? 12;
+  const maxFont = useBreakpointValue({ base: 80, md: 120 }) ?? 120;
+
+  useEffect(() => {
+    if (!boardRef.current) return;
+    const ro = new ResizeObserver(([e]) => {
+      const r = e.contentRect;
+      setRect({ w: Math.round(r.width), h: Math.round(r.height) });
+    });
+    ro.observe(boardRef.current);
+    return () => ro.disconnect();
+  }, []);
+
+  const data = useMemo(
+    () => (tab === "ALL" ? DUMMY_ALL : DUMMY_BY_YEAR[tab] ?? []),
+    [tab]
+  );
+
+  return (
+    <Box textAlign="center" w="100%">
+      {/* 위쪽 타이틀 + 설명 + 구분선 */}
+      <Heading size="lg" mb={2} color="font.darkNavy">
+        IT 트렌드 보드
+      </Heading>
+      <Text color="font.purpleGray" mb={4}>
+        현재 개발자들에게 가장 핫한 IT 트렌드를 확인해보세요
+      </Text>
+      <Box borderBottom="1px solid" borderColor="neutral.blueGray" mb={6} />
+
+      {/* 트렌드 보드 본체 */}
+      <Box
+        ref={boardRef}
+        position="relative"
+        w="100%"
+        h={{ base: "420px", md: "520px", lg: "560px" }}
+        borderRadius="24px"
+        overflow="hidden"
+        boxShadow="xl"
+        px={cloudPadding}
+        py={cloudPadding}
+        bgImage={`linear-gradient(180deg, rgba(0,0,0,0.20), rgba(0,0,0,0.55)), url(${boardBg})`}
+        bgSize="cover"
+        bgPosition="center"
+        bgRepeat="no-repeat"
+        mb={8}
+      >
+        <YearTabs value={tab} onChange={setTab} />
+
+        {/* 안내 텍스트 */}
+        <Box
+          position="absolute"
+          top={{ base: "70px", md: "80px" }}
+          left="0"
+          right="0"
+          zIndex={2}
+          textAlign="center"
+          color="whiteAlpha.700"
+          fontSize={{ base: "xs", md: "sm" }}
+          fontWeight="bold"
+        >
+          관심있는 키워드를 클릭하면 스택 오버플로 페이지로 넘어갑니다.
+        </Box>
+
+        {!!rect.w && !!rect.h && data.length > 0 ? (
+          <WordCloud
+            items={data}
+            width={Math.max(0, rect.w - cloudPadding * 2)}
+            height={Math.max(0, rect.h - cloudPadding * 2)}
+            minFont={minFont}
+            maxFont={maxFont}
+          />
+        ) : (
+          <Box
+            position="absolute"
+            inset={0}
+            display="flex"
+            alignItems="center"
+            justifyContent="center"
+          >
+            <Spinner color="font.offWhite" />
+          </Box>
+        )}
+      </Box>
+
+      {/* 아래쪽 안내문구 + 버튼 */}
+      <Text fontWeight="bold" fontSize="lg" mb={1} color="font.darkNavy">
+        개발자 취업 준비중이신가요?
+      </Text>
+      <Text color="font.purpleGray" mb={4}>
+        희망 기업 · 직무 선택하고 우대사항 기술 스택을 파악해보세요.
+      </Text>
+      <Button
+        bg="colorPalette.primary.9"
+        color="font.offWhite"
+        px={6}
+        py={2}
+        borderRadius="full"
+        boxShadow="md"
+        _hover={{ bg: "colorPalette.primary.10" }}
+        _active={{ bg: "colorPalette.primary.11" }}
+      >
+        내 기술 스택 보러가기
+      </Button>
     </Box>
   );
 }
