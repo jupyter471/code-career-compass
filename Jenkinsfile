@@ -94,15 +94,21 @@ pipeline {
     stage('Detect changes and Create Flags') {
       steps {
         script {
-          sh 'rm -f BACK_CHANGED.flag FRONT_CHANGED.flag || true'  // 깨끗이
-          def range = "HEAD~1..HEAD"
-          def backChangeCount  = sh(script: "git diff --name-only ${range} | grep -q '^backend/'  && echo 1 || echo 0", returnStdout: true).trim()
-          def frontChangeCount = sh(script: "git diff --name-only ${range} | grep -q \"^${env.FRONT_CTX}/\" && echo 1 || echo 0", returnStdout: true).trim()
+          sh '''
+            set -e
+            rm -f BACK_CHANGED.flag FRONT_CHANGED.flag || true
 
-          if (backChangeCount.toInteger()  > 0) writeFile file: 'BACK_CHANGED.flag',  text: ''
-          if (frontChangeCount.toInteger() > 0) writeFile file: 'FRONT_CHANGED.flag', text: ''
+            # 원격 최신 브랜치와의 공통 조상부터 HEAD까지 변경 파일 목록
+            git fetch --no-tags origin ${GIT_BRANCH}
+            BASE=$(git merge-base HEAD origin/${GIT_BRANCH})
+            CHANGED=$(git diff --name-only ${BASE}..HEAD || true)
 
-          echo "BACK_CHANGED=${backChangeCount}, FRONT_CHANGED=${frontChangeCount}"
+            echo "CHANGED SINCE ${BASE}..HEAD:"
+            echo "${CHANGED}"
+
+            echo "${CHANGED}" | grep -q '^backend/'   && touch BACK_CHANGED.flag  || true
+            echo "${CHANGED}" | grep -q "^${FRONT_CTX}/" && touch FRONT_CHANGED.flag || true
+          '''
         }
       }
     }
