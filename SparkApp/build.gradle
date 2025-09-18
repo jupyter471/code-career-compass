@@ -1,0 +1,48 @@
+plugins {
+    id 'java'
+    id 'application'
+    id 'com.github.johnrengelman.shadow' version '8.1.1'
+}
+
+group = 'com.ssafy.b101'
+version = '1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+}
+
+def sparkVersion = '3.5.6'
+def scalaBin     = '2.12'
+
+dependencies {
+    compileOnly "org.apache.spark:spark-core_${scalaBin}:${sparkVersion}"
+    compileOnly "org.apache.spark:spark-sql_${scalaBin}:${sparkVersion}"
+
+    implementation "com.databricks:spark-xml_${scalaBin}:0.18.0"
+    implementation "org.postgresql:postgresql:42.7.4"
+
+    testImplementation platform('org.junit:junit-bom:5.10.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+application {
+    mainClass = 'com.ssafy.b101.Main'
+}
+
+tasks.named('shadowJar') {
+    archiveBaseName.set('main')
+    archiveClassifier.set('all')
+    mergeServiceFiles()
+}
+
+tasks.build { dependsOn tasks.shadowJar }
+
+test {
+    useJUnitPlatform()
+}
