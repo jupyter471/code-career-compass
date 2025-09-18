@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: postgres-external
+  namespace: staging
+subsets:
+  - addresses:
+      - ip: j13b101a.p.ssafy.io   # 🔴 워커노드 B의 내부 IP로 교체
+    ports:
+      - port: 5432

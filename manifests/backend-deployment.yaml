@@ -17,11 +17,42 @@ spec:
       - name: harbor-pull-secret
       containers:
       - name: backend
-        # Argo CD Image Updater가 이 부분을 자동으로 변경해 줄 것입니다.
         image: j13b101.p.ssafy.io:30443/staging-myapp/backend
         imagePullPolicy: Always
-        env:
-          - name: SPRING_PROFILES_ACTIVE
-            value: staging
         ports:
         - containerPort: 8080
+        env:
+          # 스프링 프로필
+          - name: SPRING_PROFILES_ACTIVE
+            value: "staging"
+
+          # ────── JWT (Secret에서) ──────
+          - name: JWT_SECRET_KEY
+            valueFrom:
+              secretKeyRef:
+                name: jwt-secret
+                key: JWT_SECRET_KEY
+          # (선택) 토큰 만료시간 밀리초
+          - name: JWT_ACCESS_TOKEN_TIME
+            value: "1209600000"
+          - name: JWT_REFRESH_TOKEN_TIME
+            value: "1209600000"
+
+          # ────── DB 연결(Secret + 외부 Service) ──────
+          - name: POSTGRES_DB
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: POSTGRES_DB
+          - name: SPRING_DATASOURCE_URL
+            value: "jdbc:postgresql://postgres-external.staging.svc.cluster.local:5432/$(POSTGRES_DB)"
+          - name: SPRING_DATASOURCE_USERNAME
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: POSTGRES_USER
+          - name: SPRING_DATASOURCE_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: POSTGRES_PASSWORD
