@@ -2,38 +2,55 @@ pipeline {
   agent {
     kubernetes {
       yaml """
-apiVersion: v1
-kind: Pod
-spec:
-  containers:
-  - name: kaniko
-    image: gcr.io/kaniko-project/executor:debug
-    command: ["/busybox/sh", "-c"]
-    args: ["sleep 3600000"]
-    tty: true
-    resources:
-      requests:
-        cpu: "500m"
-        memory: "1Gi"
-      limits:
-        cpu: "2"
-        memory: "2Gi"
-    volumeMounts:
+  apiVersion: v1
+  kind: Pod
+  spec:
+    securityContext:
+      fsGroup: 1000
+    containers:
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:debug
+      command: ["/busybox/sh","-c"]
+      args: ["sleep 3600000"]
+      tty: true
+      resources:
+        requests:
+          cpu: "500m"
+          memory: "1Gi"
+        limits:
+          cpu: "2"
+          memory: "2Gi"
+      volumeMounts:
+      - name: docker-config
+        mountPath: /kaniko/.docker
+
+    - name: git
+      image: alpine/git:latest
+      command: ["/bin/sh","-c"]
+      args: ["sleep 3600000"]
+      tty: true
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        allowPrivilegeEscalation: false
+      env:
+      - name: HOME
+        value: /home/jenkins
+      resources:
+        requests:
+          cpu: "100m"
+          memory: "256Mi"
+        limits:
+          cpu: "500m"
+          memory: "512Mi"
+
+    volumes:
     - name: docker-config
-      mountPath: /kaniko/.docker
-
-  - name: git
-    image: alpine/git:latest
-    command: ["/bin/sh", "-c"]
-    args: ["sleep 3600000"]
-    tty: true
-
-  volumes:
-  - name: docker-config
-    emptyDir: {}
-"""
+      emptyDir: {}
+  """
     }
   }
+
 
   options { timestamps(); ansiColor('xterm') }
 
@@ -211,7 +228,7 @@ spec:
                 git -C "$WORKSPACE" commit -m "ci: bump images to ${TAG} [skip ci]"
                 # PAT로 인증(원격 URL을 바꾸지 않고 헤더 주입)
                 git -C "$WORKSPACE" config http.https://lab.ssafy.com/.extraHeader "Authorization: Bearer ${GL_PAT}"
-                git -C "$WORKSPACE" push origin ${GIT_BRANCH}
+                git -C "$WORKSPACE" push origin HEAD:refs/heads/${GIT_BRANCH}
                 git -C "$WORKSPACE" config --unset-all http.https://lab.ssafy.com/.extraHeader || true
               else
                 echo "[INFO] No manifest changes to commit."
