@@ -182,7 +182,7 @@ spec:
       }
       steps {
         container('git') {
-          withCredentials([string(credentialsId: env.GITLAB_CRED_ID, usernameVariable: 'GL_USER', passwordVariable: 'GL_PAT')]) {
+          withCredentials([string(credentialsId: env.GITLAB_CRED_ID, variable: 'GL_PAT')]) {
             sh '''
               set -eux
               git config --global --add safe.directory "$WORKSPACE"
