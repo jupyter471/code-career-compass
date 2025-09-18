@@ -218,7 +218,7 @@ spec:
         }
       }
     }
-
+  }
 
   post {
     always { deleteDir() }
