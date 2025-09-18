@@ -37,7 +37,9 @@ public class DashboardService {
         for (String tagName : tags) {
             Tag tag = tagRepository.findTagByName(tagName)
                     .orElseThrow(() -> new CompassException(ExceptionCode.TAG_NOT_FOUND));
-            memberTags.add(new MemberTag(member,tag));
+            if (!memberTagRepository.existsByMemberAndTag(member, tag)) {
+                memberTags.add(new MemberTag(member,tag));
+            }
             responses.add(new DashboardCreateResponse(tag.getId(), tag.getName()));
         }
         memberTagRepository.saveAll(memberTags);
