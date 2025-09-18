@@ -13,4 +13,4 @@ images:
   newTag: "28"
 - name: j13b101.p.ssafy.io:30443/staging-myapp/frontend
   newName: j13b101.p.ssafy.io:30443/staging-myapp/frontend
-  newTag: "91"
+  newTag: "95"
