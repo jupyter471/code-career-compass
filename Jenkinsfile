@@ -174,39 +174,51 @@ spec:
     }
 
     stage('Update manifests & Push') {
-      when { expression { fileExists('BACK_CHANGED.flag') || fileExists('FRONT_CHANGED.flag') } }
+      when {
+        expression {
+          fileExists("${MANIFESTS_DIR}/kustomization.yaml") &&
+          (fileExists('FRONT_CHANGED.flag') || fileExists('BACK_CHANGED.flag'))
+        }
+      }
       steps {
         container('git') {
-          withCredentials([usernamePassword(credentialsId: env.GITLAB_CRED_ID, usernameVariable: 'GL_USER', passwordVariable: 'GL_PAT')]) {
-            sh """
-              set -e
-              cd ${MANIFESTS_DIR}
+          withCredentials([string(credentialsId: env.GITLAB_CRED_ID, variable: 'GL_PAT')]) {
+            sh '''
+              set -eux
+  
+              echo "[INFO] verify git worktree"
+              git -C "$WORKSPACE" rev-parse --is-inside-work-tree
 
-              [ -f ../FRONT_CHANGED.flag ] && ../kustomize edit set image ${FE_IMAGE}=${FE_IMAGE}:${TAG} || true
-              [ -f ../BACK_CHANGED.flag  ] && ../kustomize edit set image ${BE_IMAGE}=${BE_IMAGE}:${TAG} || true
-
-              git config user.name  "Jenkins"
-              git config user.email "jenkins@local"
-              git add kustomization.yaml
-              if git diff --cached --quiet; then
-                echo "[INFO] No manifest changes. Skip push."; exit 0
+              # Kustomize image bump (manifests 디렉터리에서 실행)
+              cd "$WORKSPACE/${MANIFESTS_DIR}"
+              if [ -f ../FRONT_CHANGED.flag ]; then
+                ../kustomize edit set image ${FE_IMAGE}=${FE_IMAGE}:${TAG}
               fi
-              git commit -m "ci: bump images to ${TAG}"
+              if [ -f ../BACK_CHANGED.flag ]; then
+                ../kustomize edit set image ${BE_IMAGE}=${BE_IMAGE}:${TAG}
+              fi
 
-              GIT_URL=\$(git remote get-url origin)
-              case "\$GIT_URL" in
-                https://*) AUTH_URL=\$(echo "\$GIT_URL" | sed -E "s#https://#https://${GL_USER}:${GL_PAT}@#");;
-                http://*)  AUTH_URL=\$(echo "\$GIT_URL" | sed -E "s#http://#http://${GL_USER}:${GL_PAT}@#");;
-                *) echo "[WARN] Remote is not HTTP(S)."; exit 1;;
-              esac
+              # 커밋/푸시는 레포 루트에서 수행 (-C 로 고정)
+              git -C "$WORKSPACE" config user.name "Jenkins"
+              git -C "$WORKSPACE" config user.email "ci@example.local"
 
-              git push "\$AUTH_URL" HEAD:${GIT_BRANCH}
-            """
+              git -C "$WORKSPACE" add "${MANIFESTS_DIR}/kustomization.yaml"
+
+              # 변경이 있을 때만 커밋/푸시
+              if ! git -C "$WORKSPACE" diff --staged --quiet; then
+                git -C "$WORKSPACE" commit -m "ci: bump images to ${TAG} [skip ci]"
+                # PAT로 인증(원격 URL을 바꾸지 않고 헤더 주입)
+                git -C "$WORKSPACE" config http.https://lab.ssafy.com/.extraHeader "Authorization: Bearer ${GL_PAT}"
+                git -C "$WORKSPACE" push origin ${GIT_BRANCH}
+              else
+                echo "[INFO] No manifest changes to commit."
+              fi
+            '''
           }
         }
       }
     }
-  }
+
 
   post {
     always { deleteDir() }
