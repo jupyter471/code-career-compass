@@ -33,10 +33,17 @@ spec:
                 name: jwt-secret
                 key: JWT_SECRET_KEY
           # (선택) 토큰 만료시간 밀리초
-          - name: JWT_ACCESS_TOKEN_TIME
-            value: "1209600000"
-          - name: JWT_REFRESH_TOKEN_TIME
-            value: "1209600000"
+          - name: JWT_SECRET_ACCESS_TOKEN_TIME
+            valueFrom:
+              secretKeyRef:
+                name: jwt-secret
+                key: JWT_SECRET_ACCESS_TOKEN_TIME
+          - name: JWT_SECRET_REFRESH_TOKEN_TIME
+            valueFrom:
+              secretKeyRef:
+                name: jwt-secret
+                key: JWT_SECRET_REFRESH_TOKEN_TIME
+
 
           # ────── DB 연결(Secret + 외부 Service) ──────
           - name: POSTGRES_DB
