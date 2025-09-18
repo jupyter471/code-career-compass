@@ -207,7 +207,6 @@ pipeline {
           withCredentials([string(credentialsId: env.GITLAB_CRED_ID, variable: 'GL_PAT')]) {
             sh '''
               set -eux
-              # 전역 git 설정을 워크스페이스에 쓰도록 HOME 재지정
               export HOME="$WORKSPACE"
               export XDG_CONFIG_HOME="$WORKSPACE/.config"
               mkdir -p "$XDG_CONFIG_HOME"
@@ -224,26 +223,24 @@ pipeline {
                 ../kustomize edit set image ${BE_IMAGE}=${BE_IMAGE}:${TAG}
               fi
 
-              # 커밋/푸시
+              # Commit
               git -C "$WORKSPACE" config user.name "Jenkins"
               git -C "$WORKSPACE" config user.email "ci@example.local"
-
-              # (필요시 안전 디렉터리 등록 - 이제는 $HOME가 워크스페이스라 전역설정이 여기에 써짐)
-              git config --global --add safe.directory "$WORKSPACE"
-              git config --global --add safe.directory "$WORKSPACE/${MANIFESTS_DIR}"
-
               git -C "$WORKSPACE" add "${MANIFESTS_DIR}/kustomization.yaml"
 
               if ! git -C "$WORKSPACE" diff --staged --quiet; then
                 git -C "$WORKSPACE" commit -m "ci: bump images to ${TAG} [skip ci]"
-                git -C "$WORKSPACE" config http.https://lab.ssafy.com/.extraHeader "Authorization: Bearer ${GL_PAT}"
-                git -C "$WORKSPACE" push origin HEAD:refs/heads/${GIT_BRANCH}
-                git -C "$WORKSPACE" config --unset-all http.https://lab.ssafy.com/.extraHeader || true
+
+                # 🔐 push 시점에만 토큰 포함 URL 사용 (마스킹됨)
+                git -C "$WORKSPACE" push \
+                  "https://oauth2:${GL_PAT}@lab.ssafy.com/s13-bigdata-dist-sub1/S13P21B101.git" \
+                  HEAD:refs/heads/${GIT_BRANCH}
               else
                 echo "[INFO] No manifest changes to commit."
               fi
             '''
           }
+
         }
       }
     }
