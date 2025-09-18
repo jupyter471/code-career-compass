@@ -23,19 +23,19 @@ const TechStackCard = ({
   // 크기별 스타일
   const sizeStyles = {
     sm: {
-      width: '80px',
+      width: '100px',
       height: '100px',
       fontSize: 'xs',
       iconSize: '16px',
     },
     md: {
-      width: '100px',
+      width: '120px',
       height: '120px',
       fontSize: 'sm',
       iconSize: '20px',
     },
     lg: {
-      width: '120px',
+      width: '140px',
       height: '140px',
       fontSize: 'md',
       iconSize: '24px',

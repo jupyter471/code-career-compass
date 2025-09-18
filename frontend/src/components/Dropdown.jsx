@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Box, Text, VStack, HStack, IconButton } from '@chakra-ui/react';
+import { Box, Text, VStack, HStack } from '@chakra-ui/react';
 
 const Dropdown = ({
   // 기본 props
@@ -68,23 +68,6 @@ const Dropdown = ({
     }
   };
 
-  // 모든 선택 해제
-  const clearAll = () => {
-    if (isDisabled) return;
-    onChange?.(multiple ? [] : null);
-  };
-
-  // 개별 선택 해제
-  const removeOption = (optionValue) => {
-    if (isDisabled) return;
-    if (multiple) {
-      const newValue = selectedValues.filter((v) => v !== optionValue);
-      onChange?.(newValue);
-    } else {
-      onChange?.(null);
-    }
-  };
-
   // 드롭다운 열기/닫기
   const toggleDropdown = () => {
     if (isDisabled) return;
@@ -98,56 +81,6 @@ const Dropdown = ({
       return `${selectedCountText} (${selectedValues.length}개 선택됨)`;
     }
     return label || placeholder;
-  };
-
-  // 선택된 항목 렌더링
-  const renderSelectedItems = () => {
-    if (selectedOptions.length === 0) {
-      return (
-        <Text color="font.purpleGray" fontSize="sm">
-          {placeholder}
-        </Text>
-      );
-    }
-
-    if (multiple) {
-      return (
-        <HStack spacing={2} flexWrap="wrap" align="flex-start">
-          {selectedOptions.map((option) => (
-            <Box
-              key={option.value}
-              bg="font.offWhite"
-              px={2}
-              py={1}
-              borderRadius="full"
-              fontSize="xs"
-              display="flex"
-              alignItems="center"
-              gap={1}
-            >
-              <Text>{option.label}</Text>
-              <IconButton
-                size="xs"
-                variant="ghost"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeOption(option.value);
-                }}
-                aria-label="제거"
-              >
-                ×
-              </IconButton>
-            </Box>
-          ))}
-        </HStack>
-      );
-    } else {
-      return (
-        <Text fontSize="sm" color="font.darkNavy">
-          {selectedOptions[0]?.label}
-        </Text>
-      );
-    }
   };
 
   return (
@@ -173,27 +106,12 @@ const Dropdown = ({
       >
         <HStack justify="space-between" align="center">
           <Box flex={1} minWidth={0}>
-            <Text fontSize="sm" fontWeight="medium" color="font.darkNavy">
+            <Text fontSize="sm" fontWeight="medium" color="font.darkNavy" textAlign="left">
               {getHeaderText()}
             </Text>
           </Box>
 
           <HStack spacing={2}>
-            {/* 선택 해제 버튼 */}
-            {selectedOptions.length > 0 && (
-              <IconButton
-                size="xs"
-                variant="ghost"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  clearAll();
-                }}
-                aria-label="모두 해제"
-              >
-                ↻
-              </IconButton>
-            )}
-
             {/* 화살표 아이콘 */}
             <Box
               transform={isOpen ? 'rotate(0deg)' : 'rotate(180deg)'}
@@ -271,13 +189,6 @@ const Dropdown = ({
               </Box>
             )}
           </Box>
-        </Box>
-      )}
-
-      {/* 선택된 항목들 (드롭다운 외부 하단) */}
-      {selectedOptions.length > 0 && (
-        <Box mt={2} p={3} bg="font.offWhite" borderRadius="md">
-          {renderSelectedItems()}
         </Box>
       )}
     </Box>
