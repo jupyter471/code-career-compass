@@ -29,9 +29,7 @@ public class DashboardService {
     //TODO 대시보드 생성
     //TODO 대시보드 수정
     //TODO 대시보드 삭제
-    //TODO 대시보드 조회
     public DashboardResponse getDashboard(long tagId) {
-        //TODO 관심도 추이, 발자취 , 인기 게시글
         //2020 ~ 2025
         Tag tag = tagRepository.findById(tagId)
                 .orElseThrow(() -> new CompassException(ExceptionCode.TAG_NOT_FOUND));
@@ -39,6 +37,8 @@ public class DashboardService {
         List<DashboardResponse.InterestTrend> trends = getInterestTrends(tag.getId());
         Post topPost = getTopPost(tag.getId());
         Answer topAnswer = getTopAnswer(topPost);
+
+        //TODO 발자취
         return DashboardResponse.of(trends, null, topPost, topAnswer);
 
     }
