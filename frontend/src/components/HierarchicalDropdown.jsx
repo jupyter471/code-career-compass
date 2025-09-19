@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Box, Text, VStack, HStack } from '@chakra-ui/react';
+import { Box, Text, VStack, HStack, IconButton } from '@chakra-ui/react';
 
 const HierarchicalDropdown = ({
   // 기본 props
@@ -24,6 +24,9 @@ const HierarchicalDropdown = ({
 
   // 비활성화
   isDisabled = false,
+
+  // 선택된 항목 표시 여부
+  showSelectedItems = true,
 
   // 기타
   ...rest
@@ -53,6 +56,7 @@ const HierarchicalDropdown = ({
 
   // 선택된 값들
   const selectedValues = Array.isArray(value) ? value : value ? [value] : [];
+  const selectedOptions = options.filter((option) => selectedValues.includes(option.value));
 
   // 카테고리 토글
   const toggleCategory = (categoryValue) => {
@@ -88,6 +92,17 @@ const HierarchicalDropdown = ({
     setIsOpen(!isOpen);
   };
 
+  // 개별 선택 해제
+  const removeOption = (optionValue) => {
+    if (isDisabled) return;
+    if (multiple) {
+      const newValue = selectedValues.filter((v) => v !== optionValue);
+      onChange?.(newValue);
+    } else {
+      onChange?.(null);
+    }
+  };
+
   // 헤더 텍스트 생성
   const getHeaderText = () => {
     if (headerText) return headerText;
@@ -95,6 +110,56 @@ const HierarchicalDropdown = ({
       return `${selectedCountText} (${selectedValues.length}개 선택됨)`;
     }
     return label || placeholder;
+  };
+
+  // 선택된 항목 렌더링
+  const renderSelectedItems = () => {
+    if (selectedOptions.length === 0) {
+      return (
+        <Text color="font.purpleGray" fontSize="sm">
+          {placeholder}
+        </Text>
+      );
+    }
+
+    if (multiple) {
+      return (
+        <HStack spacing={2} flexWrap="wrap" align="flex-start">
+          {selectedOptions.map((option) => (
+            <Box
+              key={option.value}
+              bg="font.offWhite"
+              px={2}
+              py={1}
+              borderRadius="full"
+              fontSize="xs"
+              display="flex"
+              alignItems="center"
+              gap={1}
+            >
+              <Text>{option.label}</Text>
+              <IconButton
+                size="xs"
+                variant="ghost"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeOption(option.value);
+                }}
+                aria-label="제거"
+              >
+                ×
+              </IconButton>
+            </Box>
+          ))}
+        </HStack>
+      );
+    } else {
+      return (
+        <Text fontSize="sm" color="font.darkNavy">
+          {selectedOptions[0]?.label}
+        </Text>
+      );
+    }
   };
 
   // 카테고리별 옵션 렌더링
@@ -277,6 +342,13 @@ const HierarchicalDropdown = ({
               </VStack>
             )}
           </Box>
+        </Box>
+      )}
+
+      {/* 선택된 항목들 (드롭다운 외부 하단) */}
+      {showSelectedItems && selectedOptions.length > 0 && (
+        <Box mt={2} p={3} bg="font.offWhite" borderRadius="md">
+          {renderSelectedItems()}
         </Box>
       )}
     </Box>
