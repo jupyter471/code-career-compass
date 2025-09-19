@@ -39,7 +39,6 @@ export default function NavBar({ forceInverted = false }) {
       bg={isScrolled ? "font.offWhite" : "transparent"} 
       transition="background-color 200ms ease, box-shadow 200ms ease"
       boxShadow={isScrolled ? "sm" : "none"}
-      borderBottomWidth={isScrolled ? "1px" : "0"}
       borderColor="neutral.darkGray"
       backdropFilter={isScrolled ? "saturate(180%) blur(6px)" : "none"}
     >

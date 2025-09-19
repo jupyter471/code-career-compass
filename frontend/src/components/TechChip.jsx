@@ -44,16 +44,16 @@ export default function TechChip({
       px={s.px}
       py={s.py}
       _focusVisible={{ boxShadow: '0 0 0 3px rgba(97,57,184,0.35)' }} // 포커스 링
-      bg={selected ? 'primary.500' : 'white'}
-      color={selected ? 'white' : 'font.darkNavy'}
-      borderColor={selected ? 'primary.500' : 'gray.200'}
+      bg={selected ? 'primary.9' : 'white'}
+      color={selected ? 'white' : 'primary.9'}
+      borderColor={selected ? 'primary.9' : 'gray.200'}
       opacity={disabled ? 0.5 : 1}
       transition="all 120ms ease-out"
       _hover={
         disabled
           ? {}
           : selected
-            ? { bg: 'primary.600', borderColor: 'primary.600' }
+            ? { bg: 'primary.10', borderColor: 'primary.10' }
             : { bg: 'gray.50' }
       }
     >
@@ -67,7 +67,7 @@ export default function TechChip({
             rounded="full"
             variant="solid"
             bg={selected ? 'whiteAlpha.900' : 'gray.100'}
-            color={selected ? 'primary.600' : 'gray.700'}
+            color={selected ? 'primary.9' : 'gray.700'}
             px="1.5"
           >
             {count}

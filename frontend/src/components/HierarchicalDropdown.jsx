@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Box, Text, VStack, HStack, IconButton } from '@chakra-ui/react';
+import { Box, Text, VStack, HStack } from '@chakra-ui/react';
 
 const HierarchicalDropdown = ({
   // 기본 props
@@ -53,9 +53,6 @@ const HierarchicalDropdown = ({
 
   // 선택된 값들
   const selectedValues = Array.isArray(value) ? value : value ? [value] : [];
-  const selectedOptions = options.filter(
-    (option) => selectedValues.includes(option.value) && !option.isCategory,
-  );
 
   // 카테고리 토글
   const toggleCategory = (categoryValue) => {
@@ -85,23 +82,6 @@ const HierarchicalDropdown = ({
     }
   };
 
-  // 모든 선택 해제
-  const clearAll = () => {
-    if (isDisabled) return;
-    onChange?.(multiple ? [] : null);
-  };
-
-  // 개별 선택 해제
-  const removeOption = (optionValue) => {
-    if (isDisabled) return;
-    if (multiple) {
-      const newValue = selectedValues.filter((v) => v !== optionValue);
-      onChange?.(newValue);
-    } else {
-      onChange?.(null);
-    }
-  };
-
   // 드롭다운 열기/닫기
   const toggleDropdown = () => {
     if (isDisabled) return;
@@ -115,56 +95,6 @@ const HierarchicalDropdown = ({
       return `${selectedCountText} (${selectedValues.length}개 선택됨)`;
     }
     return label || placeholder;
-  };
-
-  // 선택된 항목 렌더링 (드롭다운 외부)
-  const renderSelectedItems = () => {
-    if (selectedOptions.length === 0) {
-      return (
-        <Text color="font.purpleGray" fontSize="sm">
-          {placeholder}
-        </Text>
-      );
-    }
-
-    if (multiple) {
-      return (
-        <HStack spacing={2} flexWrap="wrap" align="flex-start">
-          {selectedOptions.map((option) => (
-            <Box
-              key={option.value}
-              bg="font.offWhite"
-              px={2}
-              py={1}
-              borderRadius="full"
-              fontSize="xs"
-              display="flex"
-              alignItems="center"
-              gap={1}
-            >
-              <Text>{option.label}</Text>
-              <IconButton
-                size="xs"
-                variant="ghost"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeOption(option.value);
-                }}
-                aria-label="제거"
-              >
-                ×
-              </IconButton>
-            </Box>
-          ))}
-        </HStack>
-      );
-    } else {
-      return (
-        <Text fontSize="sm" color="font.darkNavy">
-          {selectedOptions[0]?.label}
-        </Text>
-      );
-    }
   };
 
   // 카테고리별 옵션 렌더링
@@ -221,45 +151,55 @@ const HierarchicalDropdown = ({
                 <Text fontSize="sm">직무 대분류를 선택해주세요.</Text>
               </Box>
             ) : (
-              <Box
-                display="grid"
-                gridTemplateColumns="repeat(auto-fit, minmax(120px, 1fr))"
-                gap={2}
-              >
+              <VStack spacing={3} align="stretch">
                 {Array.from(expandedCategories).map((categoryValue) => {
                   const categorySubOptions = subOptions.filter(
                     (option) => option.parent === categoryValue,
                   );
+                  const category = categories.find((cat) => cat.value === categoryValue);
 
-                  return categorySubOptions.map((option) => {
-                    const isSelected = selectedValues.includes(option.value);
-
-                    return (
+                  return (
+                    <Box key={categoryValue}>
+                      <Text fontSize="sm" fontWeight="600" color="font.darkNavy" mb={2}>
+                        {category?.label}
+                      </Text>
                       <Box
-                        key={option.value}
-                        p={2}
-                        cursor="pointer"
-                        bg={isSelected ? 'primary.9' : 'white'}
-                        color={isSelected ? 'white' : 'font.darkNavy'}
-                        border="1px solid"
-                        borderColor={isSelected ? 'transparent' : 'gray.200'}
-                        borderRadius="md"
-                        textAlign="center"
-                        fontSize="xs"
-                        fontWeight="medium"
-                        _hover={{
-                          bg: isSelected ? 'primary.10' : 'font.offWhite',
-                          borderColor: isSelected ? 'primary.10' : 'primary.9',
-                        }}
-                        onClick={() => toggleOption(option.value)}
-                        transition="all 0.2s ease-in-out"
+                        display="grid"
+                        gridTemplateColumns="repeat(auto-fit, minmax(140px, 1fr))"
+                        gap={2}
                       >
-                        <Text>{option.label}</Text>
+                        {categorySubOptions.map((option) => {
+                          const isSelected = selectedValues.includes(option.value);
+
+                          return (
+                            <Box
+                              key={option.value}
+                              p={2}
+                              cursor="pointer"
+                              bg={isSelected ? 'primary.9' : 'white'}
+                              color={isSelected ? 'white' : 'font.darkNavy'}
+                              border="1px solid"
+                              borderColor={isSelected ? 'primary.9' : 'gray.200'}
+                              borderRadius="md"
+                              textAlign="center"
+                              fontSize="xs"
+                              fontWeight="medium"
+                              _hover={{
+                                bg: isSelected ? 'primary.10' : 'font.offWhite',
+                                borderColor: isSelected ? 'primary.10' : 'primary.9',
+                              }}
+                              onClick={() => toggleOption(option.value)}
+                              transition="all 0.2s ease-in-out"
+                            >
+                              <Text>{option.label}</Text>
+                            </Box>
+                          );
+                        })}
                       </Box>
-                    );
-                  });
+                    </Box>
+                  );
                 })}
-              </Box>
+              </VStack>
             )}
           </Box>
         </Box>
@@ -290,27 +230,12 @@ const HierarchicalDropdown = ({
       >
         <HStack justify="space-between" align="center">
           <Box flex={1} minWidth={0}>
-            <Text fontSize="sm" fontWeight="medium" color="font.darkNavy">
+            <Text fontSize="sm" fontWeight="medium" color="font.darkNavy" textAlign="left">
               {getHeaderText()}
             </Text>
           </Box>
 
           <HStack spacing={2}>
-            {/* 선택 해제 버튼 */}
-            {selectedOptions.length > 0 && (
-              <IconButton
-                size="xs"
-                variant="ghost"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  clearAll();
-                }}
-                aria-label="모두 해제"
-              >
-                ↻
-              </IconButton>
-            )}
-
             {/* 화살표 아이콘 */}
             <Box
               transform={isOpen ? 'rotate(0deg)' : 'rotate(180deg)'}
@@ -352,13 +277,6 @@ const HierarchicalDropdown = ({
               </VStack>
             )}
           </Box>
-        </Box>
-      )}
-
-      {/* 선택된 항목들 (드롭다운 외부 하단) */}
-      {selectedOptions.length > 0 && (
-        <Box mt={2} p={3} bg="font.offWhite" borderRadius="md">
-          {renderSelectedItems()}
         </Box>
       )}
     </Box>
