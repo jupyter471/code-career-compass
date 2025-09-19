@@ -6,6 +6,8 @@ resources:
 - frontend-service.yaml
 - backend-deployment.yaml
 - backend-service.yaml
+- backend-hpa.yaml
+- frontend-hpa.yaml
 
 # 여기만 Jenkins가 갱신
 images:
@@ -15,3 +17,7 @@ images:
 - name: j13b101.p.ssafy.io:30443/staging-myapp/frontend
   newName: j13b101.p.ssafy.io:30443/staging-myapp/frontend
   newTag: "95"
+
+patchesStrategicMerge:
+- backend-resources-patch.yaml
+- frontend-resources-patch.yaml
