@@ -65,7 +65,3 @@ spec:
                 key: POSTGRES_PASSWORD
           - name: SPRINGDOC_SWAGGER_UI_PATH
             value: /api/swagger-ui.html
-          - name: SPRINGDOC_API_DOCS_PATH
-            value: /api/v3/api-docs
-          - name: MANAGEMENT_ENDPOINTS_WEB_BASE_PATH
-            value: /api/actuator
