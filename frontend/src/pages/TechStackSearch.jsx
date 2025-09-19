@@ -7,7 +7,7 @@ import Dropdown from '../components/Dropdown';
 import HierarchicalDropdown from '../components/HierarchicalDropdown';
 import SearchInput from '../components/SearchInput';
 import TechChip from '../components/TechChip';
-import compassLoader from '../assets/compass-loader.gif';
+import Loader from '../components/Loader';
 
 export default function TechStackSearch() {
   const navigate = useNavigate();
@@ -161,20 +161,21 @@ export default function TechStackSearch() {
   };
 
   return (
-    <Box p={8} maxW="1200px" mx="auto" minH="100vh">
+    <Box p={8} maxW="1200px" mx="auto" minH="100vh" >
       <VStack spacing={8} align="stretch">
         {/* 메인 검색 카드 */}
         <Card
           variant="outlined"
+          borderColor={"gray.300"}
           size="lg"
           title="필요 기술 스택 검색"
           subtitle="산업/업종과 직무를 선택하고 키워드를 입력하여 학습해야 할 기술스택을 확인해보세요."
         >
-          <VStack spacing={6} align="stretch">
+          <VStack spacing={6} align="stretch" >
             {/* 드롭다운 섹션 */}
-            <VStack spacing={4} align="stretch">
+            <VStack spacing={4} align="stretch" >
               {/* 산업/업종 선택 */}
-              <VStack spacing={2} align="stretch">
+              <VStack spacing={2} align="stretch" >
                 <Dropdown
                   options={industryOptions}
                   value={selectedIndustry}
@@ -282,7 +283,7 @@ export default function TechStackSearch() {
                 <Button variant="outline" onClick={handleReset} title="필터 초기화">
                   필터 초기화
                 </Button>
-                <Button variant="solid" colorPalette="accent" onClick={handleSearch}>
+                <Button variant="solid" bg="colorPalette.primary.9" color="font.offWhite" onClick={handleSearch}>
                   검색
                 </Button>
               </HStack>
@@ -293,14 +294,7 @@ export default function TechStackSearch() {
         {/* 검색 결과 영역 */}
         <Box>
           {isLoading ? (
-            <Center py={12}>
-              <VStack spacing={4}>
-                <Box as="img" src={compassLoader} alt="검색 중..." width="120px" height="120px" />
-                <Text color="gray.600" fontSize="md" fontWeight="500">
-                  기술 스택을 검색하고 있습니다...
-                </Text>
-              </VStack>
-            </Center>
+            <Loader fullscreen={false} height="300px" text="기술 스택을 검색하고 있습니다..." />
           ) : searchResults.length > 0 ? (
             <VStack spacing={6} align="stretch" m={4}>
               {/* 결과 제목 */}

@@ -248,12 +248,12 @@ export default function Board() {
                 width="40px"
                 height="40px"
                 borderRadius="full"
-                bg="gray.800"
+                bg="primary.10"
                 display="flex"
                 alignItems="center"
                 justifyContent="center"
                 fontSize="20px"
-                color="white"
+                color="font.offWhite"
                 fontWeight="bold"
               >
                 +
@@ -261,7 +261,7 @@ export default function Board() {
 
               {/* 텍스트 */}
               <VStack spacing={0} align="center">
-                <Text fontSize="sm" fontWeight="600" color="gray.700">
+                <Text fontSize="sm" fontWeight="600" color="gray.700" mb={-2}>
                   기술 카드
                 </Text>
                 <Text fontSize="sm" fontWeight="600" color="gray.700">
