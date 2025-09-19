@@ -28,6 +28,9 @@ const Dropdown = ({
   // 커스텀 렌더링
   renderOption,
 
+  // 선택된 항목 표시 여부
+  showSelectedItems = true,
+
   // 기타
   ...rest
 }) => {
@@ -66,12 +69,6 @@ const Dropdown = ({
       onChange?.(optionValue);
       setIsOpen(false);
     }
-  };
-
-  // 모든 선택 해제
-  const clearAll = () => {
-    if (isDisabled) return;
-    onChange?.(multiple ? [] : null);
   };
 
   // 개별 선택 해제
@@ -173,27 +170,12 @@ const Dropdown = ({
       >
         <HStack justify="space-between" align="center">
           <Box flex={1} minWidth={0}>
-            <Text fontSize="sm" fontWeight="medium" color="font.darkNavy">
+            <Text fontSize="sm" fontWeight="medium" color="font.darkNavy" textAlign="left">
               {getHeaderText()}
             </Text>
           </Box>
 
           <HStack spacing={2}>
-            {/* 선택 해제 버튼 */}
-            {selectedOptions.length > 0 && (
-              <IconButton
-                size="xs"
-                variant="ghost"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  clearAll();
-                }}
-                aria-label="모두 해제"
-              >
-                ↻
-              </IconButton>
-            )}
-
             {/* 화살표 아이콘 */}
             <Box
               transform={isOpen ? 'rotate(0deg)' : 'rotate(180deg)'}
@@ -275,7 +257,7 @@ const Dropdown = ({
       )}
 
       {/* 선택된 항목들 (드롭다운 외부 하단) */}
-      {selectedOptions.length > 0 && (
+      {showSelectedItems && selectedOptions.length > 0 && (
         <Box mt={2} p={3} bg="font.offWhite" borderRadius="md">
           {renderSelectedItems()}
         </Box>
