@@ -1,5 +1,5 @@
 // src/components/Trend.jsx
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import {
   Box,
   Button,
@@ -8,8 +8,10 @@ import {
   useBreakpointValue,
   VisuallyHidden,
   Heading,
+  VStack,
 } from "@chakra-ui/react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Link as RouterLink } from "react-router-dom";
 import boardBg from "../assets/background.png";
 
 /* ── Dummy data ─────────────────────────────────────────────── */
@@ -67,6 +69,45 @@ class Quadtree {
     return out;
   }
 }
+
+/* ---------- 단어 컴포넌트: 처음 한 번만 등장 애니메이션 ---------- */
+const Word = React.memo(function Word({ node, index, onEnter, onLeave }) {
+  const didAnimateRef = useRef(false);
+  useEffect(() => {
+    didAnimateRef.current = true;
+  }, []);
+
+  // `didAnimateRef`를 사용해 첫 렌더링 시에만 `initial` 값을 설정합니다.
+  // 컴포넌트가 재생성되지 않으므로, 이 값은 마운트 해제 전까지 유지됩니다.
+  const initial = didAnimateRef.current ? false : { opacity: 0, y: -8 };
+
+  const MotionBox = motion(Box);
+  return (
+    <MotionBox
+      position="absolute"
+      style={{ left: node._layout.x, top: node._layout.y, whiteSpace: "nowrap" }}
+      initial={initial}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, delay: index * 0.02 }}
+      onMouseEnter={() => onEnter(node)}
+      onMouseLeave={onLeave}
+      whileHover={{ scale: 1.12, y: -4, zIndex: 10 }}
+    >
+      <Text
+        fontFamily="'Pretendard Variable','Noto Sans KR',system-ui,sans-serif"
+        fontWeight={800}
+        fontSize={`${node._layout.fontSize}px`}
+        color="white"
+        lineHeight="1.2"
+        letterSpacing="-0.02em"
+        textShadow="0 2px 12px rgba(0,0,0,0.35)"
+        userSelect="none"
+      >
+        {node.name}
+      </Text>
+    </MotionBox>
+  );
+});
 
 /* ── WordCloud: 상대 크기 + 전역 스케일 이진탐색(모두 들어오게) ── */
 function WordCloud({
@@ -189,43 +230,10 @@ function WordCloud({
     }));
   }, [relSized, width, height, minFont, maxFont]);
 
-  /* ---------- 단어 컴포넌트: 처음 한 번만 등장 애니메이션 ---------- */
-  const Word = React.memo(function Word({ node, index, onEnter, onLeave }) {
-    const didAnimateRef = useRef(false);
-    useEffect(() => { didAnimateRef.current = true; }, []);
-    const initial = didAnimateRef.current ? false : { opacity: 0, y: -8 };
-
-    const MotionBox = motion(Box);
-    return (
-      <MotionBox
-        position="absolute"
-        style={{ left: node._layout.x, top: node._layout.y, whiteSpace: "nowrap" }}
-        initial={initial}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, delay: index * 0.02 }}
-        onMouseEnter={() => onEnter(node)}
-        onMouseLeave={onLeave}
-        whileHover={{ scale: 1.12, y: -4, zIndex: 10 }}
-      >
-        <Text
-          fontFamily="'Pretendard Variable','Noto Sans KR',system-ui,sans-serif"
-          fontWeight={800}
-          fontSize={`${node._layout.fontSize}px`}
-          color="white"
-          lineHeight="1.2"
-          letterSpacing="-0.02em"
-          textShadow="0 2px 12px rgba(0,0,0,0.35)"
-          userSelect="none"
-        >
-          {node.name}
-        </Text>
-      </MotionBox>
-    );
-  });
-
   /* ---------- 툴팁/리더라인 위치 계산: 보드 내부로 플립 + 클램프 ---------- */
   const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
-  const computeTooltip = (node) => {
+  const computeTooltip = useCallback(
+    (node) => {
     if (!node || !node._layout) return null;
     const W = 260, H = 90, GAP = 12, MARGIN = 8;
     const { x, y, w, h } = node._layout;
@@ -241,16 +249,19 @@ function WordCloud({
     const toY = enoughBottom ? topY : topY + H;
 
     return { x: leftX, y: topY, w: W, h: H, fromX, fromY, toX, toY };
-  };
+  },
+    [width, height],
+  );
 
-  const handleEnter = (node) => {
+  const handleEnter = useCallback((node) => {
     setHoveredItem(node);
     setTooltip(computeTooltip(node));
-  };
-  const handleLeave = () => {
+  }, [computeTooltip]);
+
+  const handleLeave = useCallback(() => {
     setHoveredItem(null);
     setTooltip(null);
-  };
+  }, []);
 
   return (
     <Box position="relative" w={width} h={height} overflow="hidden">
@@ -393,14 +404,25 @@ export default function Trend() {
 
   return (
     <Box textAlign="center" w="100%">
-      {/* 위쪽 타이틀 + 설명 + 구분선 */}
-      <Heading size="lg" mb={2} color="font.darkNavy">
-        IT 트렌드 보드
-      </Heading>
-      <Text color="font.purpleGray" mb={4}>
-        현재 개발자들에게 가장 핫한 IT 트렌드를 확인해보세요
-      </Text>
-      <Box borderBottom="1px solid" borderColor="neutral.blueGray" mb={6} />
+      {/* 헤더 (다른 페이지 스타일 + 가운데 정렬) */}
+      <Box p={8} maxW="1200px" mx="auto">
+        <VStack spacing={8} align="stretch">
+          <Box textAlign="center">
+            <Heading size="2xl" fontWeight="700" mb={4}>
+              IT 트렌드 보드
+            </Heading>
+
+            <VStack spacing={2} align="center">
+              <Text fontSize="xl" color="gray.600" fontWeight="500">
+                현재 개발자들에게 가장 핫한 IT 트렌드를 확인해보세요
+              </Text>
+            </VStack>
+          </Box>
+
+          {/* 구분선 */}
+          <Box height="1px" bg="gray.200" my={4} />
+        </VStack>
+      </Box>
 
       {/* 트렌드 보드 본체 */}
       <Box
@@ -430,10 +452,10 @@ export default function Trend() {
           zIndex={2}
           textAlign="center"
           color="whiteAlpha.700"
-          fontSize={{ base: "xs", md: "sm" }}
+          fontSize={{ base: "lg", md: "lg" }}
           fontWeight="bold"
         >
-          관심있는 키워드를 클릭하면 스택 오버플로 페이지로 넘어갑니다.
+          관심있는 키워드에 마우스를 올려보세요
         </Box>
 
         {!!rect.w && !!rect.h && data.length > 0 ? (
@@ -465,6 +487,8 @@ export default function Trend() {
         희망 기업 · 직무 선택하고 우대사항 기술 스택을 파악해보세요.
       </Text>
       <Button
+        as={RouterLink}
+        to="/board"
         bg="colorPalette.primary.9"
         color="font.offWhite"
         px={6}

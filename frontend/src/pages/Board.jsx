@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Box, VStack, HStack, Text, Heading, Spinner, Center } from '@chakra-ui/react';
+import { Box, VStack, HStack, Text, Heading, Center } from '@chakra-ui/react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Card from '../components/Card';
 import TechStackCard from '../components/TechStackCard';
+import Loader from '../components/Loader';
 
 export default function Board() {
   const navigate = useNavigate();
@@ -78,12 +79,7 @@ export default function Board() {
   if (isLoading) {
     return (
       <Box p={8} maxW="1200px" mx="auto">
-        <Center minH="400px">
-          <VStack spacing={4}>
-            <Spinner size="xl" color="primary.500" />
-            <Text color="gray.600">기술 스택을 불러오는 중...</Text>
-          </VStack>
-        </Center>
+        <Loader fullscreen={false} height="400px" text="기술 카드를 불러오는 중..." />
       </Box>
     );
   }
@@ -107,18 +103,18 @@ export default function Board() {
   // 기술 스택이 없는 경우 (초기 상태)
   if (techStacks.length === 0) {
     return (
-      <Box p={8} maxW="1200px" mx="auto">
+      <Box p={8} maxW="1200px" mx="auto" >
         <VStack spacing={8} align="stretch">
           {/* 헤더 */}
           <Box>
-            <Heading size="2xl" fontWeight="700" textAlign="start" mb={2}>
+            <Heading fontSize="2xl" fontWeight="700" textAlign="center" mb={4}>
               ○○○님의 기술 대시보드
             </Heading>
-            <VStack spacing={2} align="start">
-              <Text size="xl" color="gray.600" fontWeight="500">
+            <VStack spacing={2} align="center" mb={-2}>
+              <Text fontSize="xl" color="gray.600" fontWeight="500">
                 현재 존재하는 기술 카드가 없습니다.
               </Text>
-              <Text size="xl" color="gray.600" fontWeight="500">
+              <Text fontSize="xl" color="gray.600" fontWeight="500">
                 '기술 카드 추가하기'를 눌러 ○○○님에게 필요한 기술 스택을 확인해보세요.
               </Text>
             </VStack>
@@ -189,18 +185,18 @@ export default function Board() {
   // 기술 스택이 있는 경우
   return (
     <Box p={8} maxW="1200px" mx="auto">
-      <VStack spacing={8} align="stretch">
+      <VStack spacing={3} align="stretch">
         {/* 헤더 */}
         <Box>
-          <Heading size="2xl" fontWeight="700" textAlign="start" mb={2}>
+          <Heading size="2xl" fontWeight="700" textAlign="center" mb={4}>
             ○○○님의 기술 대시보드
           </Heading>
-          <VStack spacing={2} align="start">
-            <Text size="xl" color="gray.600" fontWeight="500">
-              ○○○님이 학습하고 싶다고 선택한 기술 스택이에요.
+          <VStack spacing={3} align="center">
+            <Text fontSize="xl" color="gray.600" fontWeight="500" mb={-2}>
+              ○○○님이 학습하고 싶다고 선택한 기술 스택이에요
             </Text>
-            <Text size="xl" color="gray.600" fontWeight="500">
-              카드를 클릭해서 기술 관련 콘텐츠를 확인해보세요.
+            <Text fontSize="xl" color="gray.600" fontWeight="500">
+              카드를 클릭해서 기술 관련 콘텐츠를 확인해보세요
             </Text>
           </VStack>
         </Box>
