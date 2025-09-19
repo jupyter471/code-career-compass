@@ -20,7 +20,7 @@ public class Post {
 
     private int viewCount;
 
-    public Post() {};
+    public Post() {}
 
     @Column(columnDefinition = "text", nullable = false)
     private String body;
