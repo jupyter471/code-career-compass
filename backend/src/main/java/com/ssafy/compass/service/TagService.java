@@ -8,6 +8,7 @@ import com.ssafy.compass.domain.JobCode;
 import com.ssafy.compass.domain.Tag;
 import com.ssafy.compass.global.exception.CompassException;
 import com.ssafy.compass.global.exception.ExceptionCode;
+import com.ssafy.compass.global.util.TagKeywords;
 import com.ssafy.compass.repository.JobCodeRepository;
 import com.ssafy.compass.repository.TagRepository;
 import lombok.RequiredArgsConstructor;
@@ -28,10 +29,8 @@ public class TagService {
     private final TagRepository tagRepository;
     public TagResponse getJobKeyword(String job) {
         //Map 기반 검색
-        Map<String, List<Long>> keywordMap = new HashMap<>();
-        keywordMap.put("웹개발", List.of(1L,2L,3L));
-        //TODO Mock 데이터 삽입
-        List<Long> tagIds = keywordMap.get(job);
+        List<Long> tagIds = TagKeywords.find(job);
+
         if (tagIds.isEmpty()) {
             throw new CompassException(ExceptionCode.TAG_NOT_FOUND);
         }
