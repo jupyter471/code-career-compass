@@ -3,8 +3,10 @@ package com.ssafy.compass.controller;
 import com.ssafy.compass.controller.dto.request.DashboardCreateResponse;
 import com.ssafy.compass.controller.dto.request.DashboardRequest;
 import com.ssafy.compass.controller.dto.response.DashboardResponse;
+import com.ssafy.compass.controller.dto.response.TagResponse;
 import com.ssafy.compass.global.auth.CustomUserPrincipal;
 import com.ssafy.compass.service.DashboardService;
+import com.ssafy.compass.service.MemberTagService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,6 +20,7 @@ import java.util.List;
 public class DashboardController {
 
     private final DashboardService dashboardService;
+    private final MemberTagService memberTagService;
     @PostMapping
     public ResponseEntity<List<DashboardCreateResponse>> postDashboard(@AuthenticationPrincipal CustomUserPrincipal principal,
                                                                        @RequestBody DashboardRequest request) {
@@ -28,6 +31,11 @@ public class DashboardController {
     @GetMapping("/{tagId}")
     public ResponseEntity<DashboardResponse> getDashboard(@PathVariable Long tagId) {
         return ResponseEntity.ok().body(dashboardService.getDashboard(tagId));
+    }
+
+    @GetMapping("/my")
+    public ResponseEntity<TagResponse> getMyDashboard(@AuthenticationPrincipal CustomUserPrincipal principal) {
+        return ResponseEntity.ok().body(memberTagService.getMyDashboard(principal.getId()));
     }
 
 }
