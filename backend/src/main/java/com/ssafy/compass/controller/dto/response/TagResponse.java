@@ -9,6 +9,11 @@ import java.util.List;
 public class TagResponse {
     private List<TagInfo> tags;
 
+    public TagResponse() {}
+    public TagResponse(List<TagInfo> tags) {
+        this.tags = tags;
+    }
+
     @Getter
     public static class TagInfo {
         long tagId;
