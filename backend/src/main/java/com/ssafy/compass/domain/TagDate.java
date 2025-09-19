@@ -7,7 +7,10 @@ import lombok.Getter;
 @Getter
 @Table(
         name = "tag_date",
-        uniqueConstraints = @UniqueConstraint(name = "uq_post_year", columnNames = {"tag_id", "year"})
+        uniqueConstraints = @UniqueConstraint(name = "uq_post_year", columnNames = {"tag_id", "year"}),
+        indexes = {
+        @Index(name = "idx_tag_date_tag_year", columnList = "tag_id, year") // <- 복합 인덱스
+    }
 )
 public class TagDate {
     @Id
