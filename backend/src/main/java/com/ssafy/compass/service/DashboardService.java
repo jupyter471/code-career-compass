@@ -65,7 +65,7 @@ public class DashboardService {
     public List<DashboardResponse.InterestTrend> getInterestTrends(Long tagId) {
         return tagDateRepository.findYearCounts(tagId, START_YEAR, END_YEAR)
                 .stream()
-                .map(p -> new DashboardResponse.InterestTrend(p.getYear(), p.getPostCount())) // rate = postCount
+                .map(p -> new DashboardResponse.InterestTrend(p.getYear(), p.getPostCount()))
                 .toList();
     }
 
