@@ -39,8 +39,8 @@ export default function SearchInput({
         size="md"
         borderRadius="2xl"
         bg="white"
+        borderColor="gray.300"
         _placeholder={{ color: 'font.purpleGray' }}
-        borderColor="neutral.blueGray"
         _hover={{ borderColor: 'primary.9' }}
         _focusVisible={{
           borderColor: 'primary.9',

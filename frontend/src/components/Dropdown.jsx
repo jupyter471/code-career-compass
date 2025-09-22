@@ -20,7 +20,6 @@ const Dropdown = ({
   width = '100%',
   maxHeight = '200px',
   bg = 'white',
-  borderColor = 'neutral.blueGray',
 
   // 비활성화
   isDisabled = false,
@@ -160,7 +159,7 @@ const Dropdown = ({
       <Box
         bg="transparent"
         borderBottom="1px solid"
-        borderColor={isOpen ? 'primary.9' : borderColor}
+        borderColor={isOpen ? 'primary.9' : 'gray.400'}
         p={3}
         cursor={isDisabled ? 'not-allowed' : 'pointer'}
         onClick={toggleDropdown}
