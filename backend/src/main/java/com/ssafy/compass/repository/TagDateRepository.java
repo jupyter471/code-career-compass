@@ -12,17 +12,14 @@ import java.util.List;
 @Repository
 public interface TagDateRepository extends JpaRepository<TagDate, Long> {
     @Query(value = """
-        SELECT t.id AS id,
-               t.name AS name,
-               COALESCE(SUM(td.post_count), 0) AS total_count
-        FROM tag t
+        SELECT y.year AS year,
+               COALESCE(td.post_count, 0) AS postCount
+        FROM generate_series(:startYear, :endYear) AS y(year)
         LEFT JOIN tag_date td
-               ON td.tag_id = t.id
-              AND td.year BETWEEN :startYear AND :endYear
-        GROUP BY t.id, t.name
-        ORDER BY total_count DESC, t.id
-        """,
-            nativeQuery = true)
+               ON td.year   = y.year
+              AND td.tag_id = :tagId
+        ORDER BY y.year
+        """, nativeQuery = true)
     List<YearCountProjection> findYearCounts(@Param("tagId") Long tagId,
                                              @Param("startYear") int startYear,
                                              @Param("endYear") int endYear);
