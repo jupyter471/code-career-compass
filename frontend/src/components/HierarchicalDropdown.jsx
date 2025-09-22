@@ -20,7 +20,7 @@ const HierarchicalDropdown = ({
   width = '100%',
   maxHeight = '200px',
   bg = 'white',
-  borderColor = 'neutral.blueGray',
+  borderColor = 'gray.400',
 
   // 비활성화
   isDisabled = false,
