@@ -7,6 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @Slf4j
 @RestController
 @RequestMapping("/api/tags")
@@ -18,7 +20,7 @@ public class TagController {
     private final TagService tagService;
 
     @GetMapping
-    public ResponseEntity<TagResponse> getTag(@RequestParam("industry-code") int industryCode, @RequestParam("job") String job) {
+    public ResponseEntity<TagResponse> getTag(@RequestParam("industry-code") int industryCode, @RequestParam("job") List<String> job) {
         return ResponseEntity.ok().body(tagService.getJobKeyword(job));
     }
 
