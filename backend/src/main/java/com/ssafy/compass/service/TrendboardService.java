@@ -21,7 +21,7 @@ public class TrendboardService {
 
     @Transactional(readOnly = true)
     public List<TrendboardResponse.TrendDto> getAllTrendTag() {
-        var pageable = PageRequest.of(0,10);
+        var pageable = PageRequest.of(0,30);
         List<TopTagProjection> results = tagRepository.findTopTagsByYearRange(START_YEAR, END_YEAR, pageable);
 
         return results.stream()
@@ -32,7 +32,7 @@ public class TrendboardService {
 
     @Transactional(readOnly = true)
     public List<TrendboardResponse.TrendDto> getYearTrendTag(int year) {
-        var pageable = PageRequest.of(0,10);
+        var pageable = PageRequest.of(0,30);
         List<TopTagProjection> results = tagRepository.findTopTagsByYear(year, pageable);
         return results.stream()
                 .map(r -> new TrendboardResponse.TrendDto(r.getId(), r.getName(), r.getTotalCount()))
