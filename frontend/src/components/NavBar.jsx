@@ -118,22 +118,19 @@ export default function NavBar({ forceInverted = false }) {
             >
               {userInfo.nickname}님
             </Text>
-            <Button
+            <ChakraLink
               onClick={handleLogout}
-              variant="outline"
-              size={{ base: 'sm', md: 'md' }}
-              color={inverted ? 'white' : 'primary.9'}
-              borderColor={inverted ? 'white' : 'primary.9'}
-              _hover={{
-                bg: inverted ? 'primary.9' : 'white',
-                borderColor: inverted ? 'primary.9' : 'white',
-              }}
-              _active={{
-                bg: inverted ? 'whiteAlpha.300' : 'gray.100',
-              }}
+              fontWeight="600"
+              fontSize={{ base: 'sm', md: 'lg' }}
+              color={inverted ? 'white' : 'font.darkNavy'}
+              border="0"
+              cursor="pointer"
+              _hover={{ color: inverted ? 'white' : 'font.darkNavy', textDecoration: 'none' }}
+              _focus={{ outline: 'none', boxShadow: 'none' }}
+              _focusVisible={{ outline: 'none', boxShadow: 'none' }}
             >
               Log Out
-            </Button>
+            </ChakraLink>
           </HStack>
         ) : (
           <ChakraLink
