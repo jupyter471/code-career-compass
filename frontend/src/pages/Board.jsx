@@ -39,11 +39,12 @@ export default function Board() {
       try {
         setIsLoading(true);
 
-        // 인증 토큰 확인
+        // 로그인 상태 확인
         const token = localStorage.getItem('accessToken');
         if (!token) {
-          console.log('인증 토큰이 없습니다. 로그인 페이지로 이동합니다.');
-          navigate('/signin');
+          // 로그인하지 않은 사용자는 빈 대시보드 표시
+          setTechStacks([]);
+          setIsLoading(false);
           return;
         }
 
@@ -66,11 +67,12 @@ export default function Board() {
       } catch (err) {
         console.error('기술 스택을 가져오는데 실패했습니다:', err);
 
-        // 401 Unauthorized 에러인 경우 로그인 페이지로 이동
+        // 401 Unauthorized 에러인 경우 로그인하지 않은 사용자로 처리
         if (err.response?.status === 401) {
-          console.log('인증이 만료되었습니다. 로그인 페이지로 이동합니다.');
+          console.log('인증이 만료되었습니다.');
           localStorage.removeItem('accessToken');
-          navigate('/signin');
+          setTechStacks([]);
+          setIsLoading(false);
           return;
         }
 
@@ -149,21 +151,26 @@ export default function Board() {
 
   // 기술 스택이 없는 경우 (초기 상태)
   if (techStacks.length === 0) {
+    const isLoggedIn = localStorage.getItem('accessToken');
+
     return (
       <Box p={8} maxW="1200px" mx="auto">
         <VStack spacing={8} align="stretch">
           {/* 헤더 */}
           <Box>
             <Heading fontSize="2xl" fontWeight="700" textAlign="center" mb={4}>
-              {userInfo.nickname}님의 기술 대시보드
+              {isLoggedIn ? `${userInfo.nickname}님의 기술 대시보드` : '기술 대시보드'}
             </Heading>
             <VStack spacing={2} align="center" mb={-2}>
               <Text fontSize="xl" color="gray.600" fontWeight="500">
-                현재 존재하는 기술 카드가 없습니다.
+                {isLoggedIn
+                  ? '현재 존재하는 기술 카드가 없습니다.'
+                  : '기술 스택을 추가하여 나만의 대시보드를 만들어보세요.'}
               </Text>
               <Text fontSize="xl" color="gray.600" fontWeight="500">
-                '기술 카드 추가하기'를 눌러 {userInfo.nickname}님에게 필요한 기술 스택을
-                확인해보세요.
+                {isLoggedIn
+                  ? `'기술 카드 추가하기'를 눌러 ${userInfo.nickname}님에게 필요한 기술 스택을 확인해보세요.`
+                  : "'기술 카드 추가하기'를 눌러 관심 있는 기술 스택을 추가해보세요."}
               </Text>
             </VStack>
           </Box>
@@ -231,17 +238,21 @@ export default function Board() {
   }
 
   // 기술 스택이 있는 경우
+  const isLoggedIn = localStorage.getItem('accessToken');
+
   return (
     <Box p={8} maxW="1200px" mx="auto">
       <VStack spacing={3} align="stretch">
         {/* 헤더 */}
         <Box>
           <Heading size="2xl" fontWeight="700" textAlign="center" mb={4}>
-            {userInfo.nickname}님의 기술 대시보드
+            {isLoggedIn ? `${userInfo.nickname}님의 기술 대시보드` : '기술 대시보드'}
           </Heading>
           <VStack spacing={3} align="center">
             <Text fontSize="xl" color="gray.600" fontWeight="500" mb={-2}>
-              {userInfo.nickname}님이 학습하고 싶다고 선택한 기술 스택이에요
+              {isLoggedIn
+                ? `${userInfo.nickname}님이 학습하고 싶다고 선택한 기술 스택이에요`
+                : '선택한 기술 스택들이에요'}
             </Text>
             <Text fontSize="xl" color="gray.600" fontWeight="500">
               카드를 클릭해서 기술 관련 콘텐츠를 확인해보세요
