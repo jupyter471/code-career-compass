@@ -9,24 +9,33 @@ const instance = axios.create({
   },
 });
 
-// 요청 인터셉터 예시
+// 요청 인터셉터
 instance.interceptors.request.use(
   (config) => {
-    // 토큰 등 공통 헤더 추가 가능
-    // const token = localStorage.getItem('token');
-    // if (token) config.headers.Authorization = `Bearer ${token}`;
+    // 토큰 등 공통 헤더 추가
+    const token = localStorage.getItem('accessToken');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
-// 응답 인터셉터 예시
+// 응답 인터셉터
 instance.interceptors.response.use(
   (response) => response,
   (error) => {
-    // 에러 처리 공통화 가능
+    // 401 Unauthorized 에러 시 토큰 제거
+    if (error.response?.status === 401) {
+      localStorage.removeItem('accessToken');
+      // 필요시 로그인 페이지로 리다이렉트
+      if (window.location.pathname !== '/signin') {
+        window.location.href = '/signin';
+      }
+    }
     return Promise.reject(error);
-  }
+  },
 );
 
 export default instance;

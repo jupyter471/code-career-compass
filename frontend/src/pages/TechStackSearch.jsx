@@ -8,6 +8,7 @@ import HierarchicalDropdown from '../components/HierarchicalDropdown';
 import SearchInput from '../components/SearchInput';
 import TechChip from '../components/TechChip';
 import Loader from '../components/Loader';
+// import axios from '../api/axios'; // API 연동 시 활성화
 
 export default function TechStackSearch() {
   const navigate = useNavigate();
@@ -94,48 +95,80 @@ export default function TechStackSearch() {
     if (!isLoading && searchResults.length > 0) {
       resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }, [searchResults]); // searchResults가 업데이트될 때 실행
+  }, [searchResults, isLoading]); // searchResults와 isLoading이 업데이트될 때 실행
 
-  const handleSearch = () => {
+  const handleSearch = async () => {
     console.log('검색 실행:', {
       industry: selectedIndustry,
       job: selectedJob,
       keyword: searchKeyword,
     });
 
-    // 로딩 상태 시작
-    setIsLoading(true);
-    setSelectedTechStacks([]); // 선택된 기술 스택 초기화
+    try {
+      // 로딩 상태 시작
+      setIsLoading(true);
+      setSelectedTechStacks([]); // 선택된 기술 스택 초기화
 
-    // TODO: 실제 검색 로직 구현
-    // 임시로 3초 후 로딩 종료 및 결과 표시 (실제 API 호출로 대체)
-    setTimeout(() => {
+      // 인증 토큰 확인
+      const token = localStorage.getItem('accessToken');
+      if (!token) {
+        console.log('인증 토큰이 없습니다. 로그인 페이지로 이동합니다.');
+        navigate('/signin');
+        return;
+      }
+
+      // 실제 API 호출 (검색 API 엔드포인트는 백엔드 팀과 확인 필요)
+      // const searchPayload = {
+      //   industries: selectedIndustry,
+      //   jobs: selectedJob,
+      //   keyword: searchKeyword,
+      // };
+
+      // TODO: 실제 검색 API 엔드포인트로 변경 필요
+      // const response = await axios.post('/search/tech-stacks', searchPayload);
+      // setSearchResults(response.data.techStacks || []);
+
+      // 임시로 기존 mock 데이터 사용 (API 연동 후 제거)
+      setTimeout(() => {
+        setIsLoading(false);
+        setSearchResults([
+          'JAVA',
+          'Spring Boot',
+          'MySQL',
+          'React',
+          'Node.js',
+          'Python',
+          'Django',
+          'PostgreSQL',
+          'MongoDB',
+          'AWS',
+          'Docker',
+          'Kubernetes',
+          'TypeScript',
+          'Vue.js',
+          'Angular',
+          'Express.js',
+          'Redis',
+          'Elasticsearch',
+          'Git',
+          'Jenkins',
+          'Grafana',
+        ]);
+      }, 3000);
+    } catch (error) {
+      console.error('검색 중 오류가 발생했습니다:', error);
+
+      // 401 Unauthorized 에러인 경우 로그인 페이지로 이동
+      if (error.response?.status === 401) {
+        console.log('인증이 만료되었습니다. 로그인 페이지로 이동합니다.');
+        localStorage.removeItem('accessToken');
+        navigate('/signin');
+        return;
+      }
+
       setIsLoading(false);
-      // 임시 검색 결과 데이터
-      setSearchResults([
-        'JAVA',
-        'Spring Boot',
-        'MySQL',
-        'React',
-        'Node.js',
-        'Python',
-        'Django',
-        'PostgreSQL',
-        'MongoDB',
-        'AWS',
-        'Docker',
-        'Kubernetes',
-        'TypeScript',
-        'Vue.js',
-        'Angular',
-        'Express.js',
-        'Redis',
-        'Elasticsearch',
-        'Git',
-        'Jenkins',
-        'Grafana',
-      ]);
-    }, 3000);
+      alert('검색 중 오류가 발생했습니다. 다시 시도해주세요.');
+    }
   };
 
   const handleReset = () => {
@@ -152,24 +185,47 @@ export default function TechStackSearch() {
     );
   };
 
-  const handleCreateDashboard = () => {
+  const handleCreateDashboard = async () => {
     if (selectedTechStacks.length === 0) {
       alert('최소 하나의 기술 스택을 선택해주세요.');
       return;
     }
 
-    // 선택된 기술 스택을 Board 페이지로 전달하고 이동
-    const newTechStacks = selectedTechStacks.map((tech) => ({
-      id: Date.now() + Math.random(), // 임시 ID
-      name: tech,
-      color: 'gray.800',
-    }));
+    try {
+      // 인증 토큰 확인
+      const token = localStorage.getItem('accessToken');
+      if (!token) {
+        console.log('인증 토큰이 없습니다. 로그인 페이지로 이동합니다.');
+        navigate('/signin');
+        return;
+      }
 
-    navigate('/board', {
-      state: {
-        newTechStacks: newTechStacks,
-      },
-    });
+      // 선택된 기술 스택을 서버에 저장
+      // const payload = {
+      //   techStacks: selectedTechStacks,
+      // };
+
+      // TODO: 실제 대시보드 생성 API 엔드포인트로 변경 필요
+      // await axios.post('/dashboards/add-tech-stacks', payload);
+
+      // 임시로 성공 처리 (API 연동 후 제거)
+      console.log('기술 스택이 대시보드에 추가되었습니다:', selectedTechStacks);
+
+      // Board 페이지로 이동 (새로고침하여 최신 데이터 로드)
+      navigate('/board');
+    } catch (error) {
+      console.error('대시보드 생성 중 오류가 발생했습니다:', error);
+
+      // 401 Unauthorized 에러인 경우 로그인 페이지로 이동
+      if (error.response?.status === 401) {
+        console.log('인증이 만료되었습니다. 로그인 페이지로 이동합니다.');
+        localStorage.removeItem('accessToken');
+        navigate('/signin');
+        return;
+      }
+
+      alert('대시보드 생성 중 오류가 발생했습니다. 다시 시도해주세요.');
+    }
   };
 
   const handleSearchSubmit = (keyword) => {
@@ -179,7 +235,7 @@ export default function TechStackSearch() {
 
   return (
     <Box p={8} maxW="1200px" mx="auto" minH="100vh" color="font.darkNavy">
-      <VStack spacing={8} align="stretch" >
+      <VStack spacing={8} align="stretch">
         {/* 메인 검색 카드 */}
         <Card
           variant="outlined"
@@ -216,7 +272,7 @@ export default function TechStackSearch() {
             </VStack>
 
             {/* 상세 검색 섹션 */}
-            <VStack spacing={4} align="stretch" m={3} >
+            <VStack spacing={4} align="stretch" m={3}>
               <Text textAlign="start" fontWeight="600" color="gray.700">
                 상세 검색
               </Text>

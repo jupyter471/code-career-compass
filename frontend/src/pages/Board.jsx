@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import Card from '../components/Card';
 import TechStackCard from '../components/TechStackCard';
 import Loader from '../components/Loader';
+import axios from '../api/axios';
 
 export default function Board() {
   const navigate = useNavigate();
@@ -14,34 +15,51 @@ export default function Board() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // API 호출 시뮬레이션 (실제로는 API 호출로 대체)
+  // 실제 API 호출로 사용자의 기술 스택 목록 가져오기
   useEffect(() => {
     const fetchTechStacks = async () => {
       try {
         setIsLoading(true);
-        // TODO: 실제 API 호출로 대체
-        // const response = await api.getUserTechStacks();
-        // setTechStacks(response.data);
 
-        // 임시 데이터 (API 연동 후 제거)
-        setTimeout(() => {
-          // setTechStacks([]); // 빈 배열로 설정하여 "기술 스택 없음" 상태 테스트
-          setTechStacks([
-            // 기술 스택이 있는 경우 테스트용
-            { id: 1, name: 'JAVA', color: 'gray.800' },
-            { id: 2, name: 'Python', color: 'purple.600' },
-            { id: 3, name: 'Spring Boot', color: 'gray.800' },
-          ]);
-          setIsLoading(false);
-        }, 1000);
+        // 인증 토큰 확인
+        const token = localStorage.getItem('accessToken');
+        if (!token) {
+          console.log('인증 토큰이 없습니다. 로그인 페이지로 이동합니다.');
+          navigate('/signin');
+          return;
+        }
+
+        // 사용자의 대시보드 데이터 가져오기
+        const response = await axios.get('/dashboards/my');
+        const tags = response.data.tags || [];
+
+        // API 응답을 컴포넌트에서 사용하는 형태로 변환
+        const formattedTechStacks = tags.map((tag, index) => ({
+          id: tag.tagId,
+          name: tag.tagName,
+          color: index % 2 === 0 ? 'gray.800' : 'purple.600', // 색상은 임시로 설정
+        }));
+
+        setTechStacks(formattedTechStacks);
+        setIsLoading(false);
       } catch (err) {
-        setError(err.message);
+        console.error('기술 스택을 가져오는데 실패했습니다:', err);
+
+        // 401 Unauthorized 에러인 경우 로그인 페이지로 이동
+        if (err.response?.status === 401) {
+          console.log('인증이 만료되었습니다. 로그인 페이지로 이동합니다.');
+          localStorage.removeItem('accessToken');
+          navigate('/signin');
+          return;
+        }
+
+        setError('기술 스택을 불러오는데 실패했습니다.');
         setIsLoading(false);
       }
     };
 
     fetchTechStacks();
-  }, []);
+  }, [navigate]);
 
   // TechStackSearch에서 전달받은 새로운 기술 스택 추가
   useEffect(() => {
@@ -103,7 +121,7 @@ export default function Board() {
   // 기술 스택이 없는 경우 (초기 상태)
   if (techStacks.length === 0) {
     return (
-      <Box p={8} maxW="1200px" mx="auto" >
+      <Box p={8} maxW="1200px" mx="auto">
         <VStack spacing={8} align="stretch">
           {/* 헤더 */}
           <Box>

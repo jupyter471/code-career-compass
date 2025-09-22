@@ -1,74 +1,100 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Box, VStack, HStack, Text, Heading, SimpleGrid, Button } from '@chakra-ui/react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import Card from '../components/Card';
+import axios from '../api/axios';
 
 export default function TechDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [techData, setTechData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // 임시 데이터 (API 연동 후 제거)
-  useEffect(() => {
-    const fetchTechData = async () => {
+  // API 호출 함수
+  const fetchTechData = useCallback(async () => {
+    try {
       setIsLoading(true);
-      // TODO: 실제 API 호출로 대체
-      // const response = await api.getTechDetail(id);
-      // setTechData(response.data);
 
-      // 임시 데이터
-      setTimeout(() => {
+      // 인증 토큰 확인
+      const token = localStorage.getItem('accessToken');
+      if (!token) {
+        console.log('인증 토큰이 없습니다. 로그인 페이지로 이동합니다.');
+        navigate('/signin');
+        return;
+      }
+
+      // 먼저 사용 가능한 태그 목록을 가져옴
+      const tagsResponse = await axios.get('/dashboards/my');
+      const tags = tagsResponse.data.tags || [];
+
+      console.log('사용 가능한 태그 목록:', tags);
+      console.log('찾고 있는 태그 ID:', id);
+
+      // URL의 id와 일치하는 태그를 찾아서 tagId를 가져옴
+      const matchingTag = tags.find((tag) => tag.tagName.toLowerCase() === id.toLowerCase());
+
+      console.log('매칭된 태그:', matchingTag);
+
+      if (!matchingTag) {
+        console.error('해당 태그를 찾을 수 없습니다:', id);
+        console.log(
+          '사용 가능한 태그들:',
+          tags.map((tag) => tag.tagName),
+        );
         setTechData({
           id: id,
           name: id.charAt(0).toUpperCase() + id.slice(1),
           description: `${id.charAt(0).toUpperCase() + id.slice(1)}`,
-          interestTrend: [
-            { year: 2018, questions: 45000 },
-            { year: 2019, questions: 52000 },
-            { year: 2020, questions: 48000 },
-            { year: 2021, questions: 55000 },
-            { year: 2022, questions: 60000 },
-            { year: 2023, questions: 58000 },
-          ],
-          popularContent: {
-            title: 'How do I read / convert an InputStream into a String in Java?',
-            body: 'If you have a java.io.InputStream object, how should you process that object and produce a String? Suppose I have an InputStream that contains text data, and I want to convert it to a String, so for example I can write that to a log file. What is the easiest way to take the InputStream and convert it to a String?',
-            code: 'public String convertStreamToString(InputStream is) {\n  //???\n}',
-            upvotes: 4768,
-            comments: 67,
-            author: 'Johnny Maelstrom',
-            date: 'Nov 21. 2008',
-            acceptedAnswer: {
-              body: 'Using Apache Commons IOUtils to copy the InputStream into a StringWriter...',
-              code: [
-                'StringWriter writer = new StringWriter();\nIOUtils.copy(inputStream, writer, encoding);\nString theString = writer.toString();',
-                "// NB: does not close inputStream, you'll have to use try-with-resources for that\nString theString = IOUtils.toString(inputStream, encoding);",
-              ],
-              upvotes: 2762,
-              author: 'Harry Lime',
-              date: 'Nov 21. 2008',
-            },
-          },
-          relatedTechs: [
-            {
-              name: 'Spring Boot',
-              description: 'Java 애플리케이션 프레임워크',
-              category: 'Framework',
-            },
-            {
-              name: 'JPA',
-              description: '객체와 DB를 매칭해주는 ORM 프레임워크',
-              category: 'Framework',
-            },
-            { name: 'Docker', description: '빌드 & 의존성 관리 도구', category: 'Build Tool' },
-          ],
+          interestTrends: [],
+          trace: [],
+          popularPost: null,
+          popularAnswer: null,
         });
-        setIsLoading(false);
-      }, 1000);
-    };
+        return;
+      }
 
+      const response = await axios.get(`/dashboards/${matchingTag.tagId}`);
+      const apiData = response.data;
+
+      // API 응답 데이터를 컴포넌트에서 사용하는 형태로 변환
+      setTechData({
+        id: id,
+        name: id.charAt(0).toUpperCase() + id.slice(1),
+        description: `${id.charAt(0).toUpperCase() + id.slice(1)}`,
+        interestTrends: apiData.interestTrends || [],
+        trace: apiData.trace || [],
+        popularPost: apiData.popularPost || null,
+        popularAnswer: apiData.popularAnswer || null,
+      });
+    } catch (error) {
+      console.error('기술 스택 데이터를 가져오는데 실패했습니다:', error);
+
+      // 401 Unauthorized 에러인 경우 로그인 페이지로 이동
+      if (error.response?.status === 401) {
+        console.log('인증이 만료되었습니다. 로그인 페이지로 이동합니다.');
+        localStorage.removeItem('accessToken');
+        navigate('/signin');
+        return;
+      }
+
+      // 에러 발생 시 기본 데이터 설정
+      setTechData({
+        id: id,
+        name: id.charAt(0).toUpperCase() + id.slice(1),
+        description: `${id.charAt(0).toUpperCase() + id.slice(1)}`,
+        interestTrends: [],
+        trace: [],
+        popularPost: null,
+        popularAnswer: null,
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [id, navigate]);
+
+  useEffect(() => {
     fetchTechData();
-  }, [id]);
+  }, [fetchTechData]);
 
   if (isLoading) {
     return (
@@ -129,7 +155,10 @@ export default function TechDetail() {
                   {techData.name} 관련 스택오버플로우 게시글 수(연도별)
                 </Text>
                 <Text fontSize="lg" color="gray.800" fontWeight="600" textAlign="end">
-                  2025년 상반기 게시글 수: 3,256
+                  2025년 상반기 게시글 수:{' '}
+                  {techData.interestTrends.length > 0
+                    ? techData.interestTrends[techData.interestTrends.length - 1].rate
+                    : 0}
                 </Text>
                 {/* TODO: 실제 차트 컴포넌트로 대체 */}
                 <Box
@@ -179,8 +208,8 @@ export default function TechDetail() {
                   height="300px"
                 >
                   <HStack spacing={8} align="flex-end" height="100%">
-                    {techData.relatedTechs.map((tech, index) => {
-                      const heights = [150, 200, 250]; // 높이 차이 (Spring Boot, JPA, Docker 순) - 높이 증가
+                    {techData.trace.map((tech, index) => {
+                      const heights = [150, 200, 250]; // 높이 차이
                       const colors = ['purple.200', 'purple.400', 'purple.600']; // 색상
                       const height = heights[index] || 150;
                       const color = colors[index] || 'purple.200';
@@ -234,7 +263,7 @@ export default function TechDetail() {
                                 bottom="30px"
                                 textShadow="0 1px 2px rgba(0,0,0,0.5)"
                               >
-                                {tech.name}
+                                {tech}
                               </Text>
                             </VStack>
                           </Box>
@@ -265,81 +294,66 @@ export default function TechDetail() {
               {/* 인기 게시글과 채택된 답변을 세로로 배치 */}
               <VStack spacing={12} align="stretch">
                 {/* 인기 게시글 */}
-                <Box bg="#FEFEFE" border="1px solid" borderColor="gray.200" borderRadius="md" p={4}>
-                  <VStack spacing={5} align="stretch">
-                    <Heading size="xl" fontWeight="600" color="gray.800" textAlign="start">
-                      {techData.popularContent.title}
-                    </Heading>
-                    <Text fontSize="lg" color="gray.600" textAlign="start" spacing={2}>
-                      {techData.popularContent.body}
-                    </Text>
-                    <Box
-                      bg="gray.200"
-                      color="black"
-                      p={3}
-                      borderRadius="md"
-                      fontFamily="mono"
-                      fontSize="md"
-                      textAlign="left"
-                    >
-                      <pre>{techData.popularContent.code}</pre>
-                    </Box>
-                    <Box borderTop="1px solid" borderColor="gray.200" pt={3}>
-                      <HStack justify="space-between" align="center">
-                        <Text fontSize="sm" color="gray.500">
-                          {techData.popularContent.date}
-                        </Text>
-                        <Text fontSize="sm" color="gray.600">
-                          추천 {techData.popularContent.upvotes}
-                        </Text>
-                      </HStack>
-                    </Box>
-                  </VStack>
-                </Box>
+                {techData.popularPost && (
+                  <Box
+                    bg="#FEFEFE"
+                    border="1px solid"
+                    borderColor="gray.200"
+                    borderRadius="md"
+                    p={4}
+                  >
+                    <VStack spacing={5} align="stretch">
+                      <Heading size="xl" fontWeight="600" color="gray.800" textAlign="start">
+                        {techData.popularPost.title}
+                      </Heading>
+                      <Text fontSize="lg" color="gray.600" textAlign="start" spacing={2}>
+                        {techData.popularPost.body}
+                      </Text>
+                      <Box borderTop="1px solid" borderColor="gray.200" pt={3}>
+                        <HStack justify="space-between" align="center">
+                          <Text fontSize="sm" color="gray.500">
+                            {new Date(techData.popularPost.createdDate).toLocaleDateString()}
+                          </Text>
+                          <Text fontSize="sm" color="gray.600">
+                            추천 {techData.popularPost.score}
+                          </Text>
+                        </HStack>
+                      </Box>
+                    </VStack>
+                  </Box>
+                )}
 
                 {/* 채택된 답변 */}
-                <Box
-                  bg="rgba(163, 165, 193, 0.12)"
-                  border="1px solid"
-                  borderColor="gray.200"
-                  borderRadius="md"
-                  p={4}
-                >
-                  <VStack spacing={4} align="stretch">
-                    <HStack spacing={2} align="center">
-                      <Text fontSize="xl" fontWeight="600" color="gray.800">
-                        채택된 답변
-                      </Text>
-                    </HStack>
-                    <Text fontSize="lg" color="gray.600" textAlign="start">
-                      {techData.popularContent.acceptedAnswer.body}
-                    </Text>
-                    {techData.popularContent.acceptedAnswer.code.map((codeBlock, index) => (
-                      <Box
-                        key={index}
-                        bg="gray.200"
-                        color="bla"
-                        p={3}
-                        borderRadius="md"
-                        fontFamily="mono"
-                        fontSize="md"
-                        textAlign="left"
-                      >
-                        <pre>{codeBlock}</pre>
-                      </Box>
-                    ))}
-                    <Box borderTop="1px solid" borderColor="gray.200" pt={3}>
-                      <HStack justify="space-between" align="center">
-                        <Text fontSize="sm" color="gray.500">
-                          {techData.popularContent.acceptedAnswer.date}
-                        </Text>
-                        <Text fontSize="sm" color="gray.600">
-                          추천 {techData.popularContent.acceptedAnswer.upvotes}
+                {techData.popularAnswer && (
+                  <Box
+                    bg="rgba(163, 165, 193, 0.12)"
+                    border="1px solid"
+                    borderColor="gray.200"
+                    borderRadius="md"
+                    p={4}
+                  >
+                    <VStack spacing={4} align="stretch">
+                      <HStack spacing={2} align="center">
+                        <Text fontSize="xl" fontWeight="600" color="gray.800">
+                          채택된 답변
                         </Text>
                       </HStack>
-                    </Box>
-                  </VStack>
-                </Box>
+                      <Text fontSize="lg" color="gray.600" textAlign="start">
+                        {techData.popularAnswer.body}
+                      </Text>
+                      <Box borderTop="1px solid" borderColor="gray.200" pt={3}>
+                        <HStack justify="space-between" align="center">
+                          <Text fontSize="sm" color="gray.500">
+                            {new Date(techData.popularAnswer.createdDate).toLocaleDateString()}
+                          </Text>
+                          <Text fontSize="sm" color="gray.600">
+                            추천 {techData.popularAnswer.score}
+                          </Text>
+                        </HStack>
+                      </Box>
+                    </VStack>
+                  </Box>
+                )}
               </VStack>
 
               <Button

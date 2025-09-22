@@ -161,10 +161,14 @@ function SignIn() {
 
               {/* 에러/성공 메시지 */}
               {error && (
-                <Text color="red.300" fontSize="sm" textAlign="center">{error}</Text>
+                <Text color="red.300" fontSize="sm" textAlign="center">
+                  {error}
+                </Text>
               )}
               {success && (
-                <Text color="green.300" fontSize="sm" textAlign="center">로그인 성공!</Text>
+                <Text color="green.300" fontSize="sm" textAlign="center">
+                  로그인 성공!
+                </Text>
               )}
               {/* Sign In Button */}
               <Button
