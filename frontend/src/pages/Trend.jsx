@@ -13,33 +13,10 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { Link as RouterLink } from "react-router-dom";
 import boardBg from "../assets/background.png";
-
-/* ── Dummy data ─────────────────────────────────────────────── */
-const DUMMY_ALL = [
-  { name: "Java", totalPost: 19420 }, { name: "Spring", totalPost: 18110 },
-  { name: "Node.js", totalPost: 15480 }, { name: "React", totalPost: 14820 },
-  { name: "AWS", totalPost: 12100 }, { name: "Docker", totalPost: 10350 },
-  { name: "Kotlin", totalPost: 9850 }, { name: "Python", totalPost: 21010 },
-  { name: "TypeScript", totalPost: 17520 }, { name: "Next.js", totalPost: 8220 },
-  { name: "NestJS", totalPost: 6790 }, { name: "MySQL", totalPost: 14330 },
-  { name: "MongoDB", totalPost: 11240 }, { name: "Redis", totalPost: 7350 },
-  { name: "Kubernetes", totalPost: 9600 }, { name: "JPA", totalPost: 11850 },
-  { name: "Vue", totalPost: 9200 }, { name: "Django", totalPost: 8800 },
-  { name: "C#", totalPost: 7200 }, { name: "Go", totalPost: 6900 },
-  { name: "C", totalPost: 5800 }, { name: "Swift", totalPost: 6100 },
-  { name: "Flutter", totalPost: 8400 }, { name: "React Native", totalPost: 5600 },
-  { name: "GraphQL", totalPost: 7700 }, { name: "ElasticSearch", totalPost: 6400 },
-  { name: "Git", totalPost: 9900 }, { name: "Linux", totalPost: 9100 },
-];
-const DUMMY_BY_YEAR = {
-  2021: DUMMY_ALL.slice(0, 16),
-  2022: DUMMY_ALL.slice(0, 18),
-  2023: DUMMY_ALL.slice(0, 20),
-  2024: DUMMY_ALL.slice(0, 24),
-  2025: DUMMY_ALL,
-};
+import api from "../api/axios"; // 👈 axios 인스턴스 import
 
 /* ── Quadtree (충돌 후보만 검사) ────────────────────────────── */
+// Quadtree 클래스는 변경되지 않았으므로 그대로 유지합니다.
 class Quadtree {
   constructor(bound, cap = 6, depth = 0, maxDepth = 10) {
     this.bound = bound; this.cap = cap; this.depth = depth; this.maxDepth = maxDepth;
@@ -70,15 +47,15 @@ class Quadtree {
   }
 }
 
+
 /* ---------- 단어 컴포넌트: 처음 한 번만 등장 애니메이션 ---------- */
+// Word 컴포넌트는 변경되지 않았으므로 그대로 유지합니다.
 const Word = React.memo(function Word({ node, index, onEnter, onLeave }) {
   const didAnimateRef = useRef(false);
   useEffect(() => {
     didAnimateRef.current = true;
   }, []);
 
-  // `didAnimateRef`를 사용해 첫 렌더링 시에만 `initial` 값을 설정합니다.
-  // 컴포넌트가 재생성되지 않으므로, 이 값은 마운트 해제 전까지 유지됩니다.
   const initial = didAnimateRef.current ? false : { opacity: 0, y: -8 };
 
   const MotionBox = motion(Box);
@@ -109,7 +86,9 @@ const Word = React.memo(function Word({ node, index, onEnter, onLeave }) {
   );
 });
 
+
 /* ── WordCloud: 상대 크기 + 전역 스케일 이진탐색(모두 들어오게) ── */
+// WordCloud 컴포넌트는 props로 데이터를 받으므로 변경할 필요가 없습니다.
 function WordCloud({
   items,
   width,
@@ -129,6 +108,7 @@ function WordCloud({
   // 상대 크기(감마 보정)
   const relSized = useMemo(() => {
     if (!items.length) return [];
+    // API 응답 데이터 형식에 맞게 'totalPost'를 참조하도록 유지합니다.
     const vals = items.map(d => Math.max(1, d.totalPost || 1));
     const vmin = Math.min(...vals), vmax = Math.max(...vals);
     const gamma = 1.2;
@@ -215,7 +195,6 @@ function WordCloud({
       return out;
     };
 
-    // 이진탐색으로 전부 들어오는 최대 스케일 탐색
     let lo = 0.3, hi = 1.6, best = null;
     for (let k = 0; k < 18; k++) {
       const mid = (lo + hi) / 2;
@@ -229,7 +208,7 @@ function WordCloud({
       _layout: placed[i] ? { x: placed[i].x, y: placed[i].y, w: placed[i].w, h: placed[i].h, fontSize: placed[i].fs } : null,
     }));
   }, [relSized, width, height, minFont, maxFont]);
-
+  
   /* ---------- 툴팁/리더라인 위치 계산: 보드 내부로 플립 + 클램프 ---------- */
   const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
   const computeTooltip = useCallback(
@@ -326,7 +305,8 @@ function WordCloud({
 /* ── YearTabs (top=20, 가운데 정렬, active 캡슐) ───────────────── */
 const MotionBox2 = motion(Box);
 function YearTabs({ value, onChange }) {
-  const years = [2021, 2022, 2023, 2024, 2025, "ALL"];
+  // 👈 API 스펙에 맞게 2020년부터 2025년까지의 연도를 포함하도록 수정
+  const years = [2020, 2021, 2022, 2023, 2024, 2025, "ALL"];
   return (
     <Box
       position="absolute"
@@ -380,6 +360,9 @@ function YearTabs({ value, onChange }) {
 /* ── Main (Trend) ───────────────────────────────────────────── */
 export default function Trend() {
   const [tab, setTab] = useState("ALL");
+  const [trendData, setTrendData] = useState([]); // 👈 API 데이터를 저장할 state
+  const [isLoading, setIsLoading] = useState(true); // 👈 로딩 상태를 관리할 state
+
   const boardRef = useRef(null);
   const [rect, setRect] = useState({ w: 0, h: 0 });
 
@@ -387,6 +370,7 @@ export default function Trend() {
   const minFont = useBreakpointValue({ base: 12, md: 16 }) ?? 12;
   const maxFont = useBreakpointValue({ base: 80, md: 120 }) ?? 120;
 
+  // 👈 Board 크기 측정을 위한 useEffect
   useEffect(() => {
     if (!boardRef.current) return;
     const ro = new ResizeObserver(([e]) => {
@@ -397,29 +381,53 @@ export default function Trend() {
     return () => ro.disconnect();
   }, []);
 
-  const data = useMemo(
-    () => (tab === "ALL" ? DUMMY_ALL : DUMMY_BY_YEAR[tab] ?? []),
-    [tab]
-  );
+  // 👈 API 연동을 위한 useEffect
+  useEffect(() => {
+    const fetchTrendData = async () => {
+      setIsLoading(true);
+      try {
+        const params = {
+          type: tab === "ALL" ? "all" : "select",
+        };
+        if (tab !== "ALL") {
+          params.year = tab;
+        }
+
+        const response = await api.get("/boards", { params });
+
+        // API 응답 데이터가 { trends: [...] } 형태일 수 있으므로 trends 키를 우선적으로 확인합니다.
+        // 그렇지 않으면 응답 데이터 자체를 사용합니다.
+        const data = response.data.trends || response.data;
+
+        // 데이터 형식이 배열인지 확인하고, 아니라면 빈 배열로 설정하여 에러를 방지합니다.
+        setTrendData(Array.isArray(data) ? data : []);
+
+      } catch (error) {
+        console.error("Failed to fetch trend data:", error);
+        setTrendData([]); // 에러 발생 시 데이터를 비웁니다.
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchTrendData();
+  }, [tab]); // tab이 변경될 때마다 데이터를 다시 불러옵니다.
 
   return (
     <Box textAlign="center" w="100%">
-      {/* 헤더 (다른 페이지 스타일 + 가운데 정렬) */}
+      {/* 헤더 */}
       <Box p={8} maxW="1200px" mx="auto">
         <VStack spacing={8} align="stretch">
           <Box textAlign="center">
             <Heading size="2xl" fontWeight="700" mb={4}>
               IT 트렌드 보드
             </Heading>
-
             <VStack spacing={2} align="center">
               <Text fontSize="xl" color="gray.600" fontWeight="500">
                 현재 개발자들에게 가장 핫한 IT 트렌드를 확인해보세요
               </Text>
             </VStack>
           </Box>
-
-          {/* 구분선 */}
           <Box height="1px" bg="gray.200" my={4} />
         </VStack>
       </Box>
@@ -443,7 +451,6 @@ export default function Trend() {
       >
         <YearTabs value={tab} onChange={setTab} />
 
-        {/* 안내 텍스트 */}
         <Box
           position="absolute"
           top={{ base: "70px", md: "80px" }}
@@ -458,15 +465,8 @@ export default function Trend() {
           관심있는 키워드에 마우스를 올려보세요
         </Box>
 
-        {!!rect.w && !!rect.h && data.length > 0 ? (
-          <WordCloud
-            items={data}
-            width={Math.max(0, rect.w - cloudPadding * 2)}
-            height={Math.max(0, rect.h - cloudPadding * 2)}
-            minFont={minFont}
-            maxFont={maxFont}
-          />
-        ) : (
+        {/* 👈 로딩 및 데이터 상태에 따른 조건부 렌더링 */}
+        {isLoading ? (
           <Box
             position="absolute"
             inset={0}
@@ -474,8 +474,29 @@ export default function Trend() {
             alignItems="center"
             justifyContent="center"
           >
-            <Spinner color="font.offWhite" />
+            <Spinner color="font.offWhite" size="xl" />
           </Box>
+        ) : (
+          !!rect.w && !!rect.h && trendData.length > 0 ? (
+            <WordCloud
+              items={trendData}
+              width={Math.max(0, rect.w - cloudPadding * 2)}
+              height={Math.max(0, rect.h - cloudPadding * 2)}
+              minFont={minFont}
+              maxFont={maxFont}
+            />
+          ) : (
+             // 데이터가 없는 경우를 대비한 UI (로딩이 끝났지만 데이터가 없을 때)
+            <Box
+              position="absolute"
+              inset={0}
+              display="flex"
+              alignItems="center"
+              justifyContent="center"
+            >
+              <Text color="whiteAlpha.700">데이터를 불러오지 못했습니다.</Text>
+            </Box>
+          )
         )}
       </Box>
 

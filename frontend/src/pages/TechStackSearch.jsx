@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Box, VStack, HStack, Text, Heading, Center, SimpleGrid } from '@chakra-ui/react';
+import { Box, VStack, HStack, Text, Heading, Center } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import Card from '../components/Card';
 import Button from '../components/Button';
@@ -8,6 +8,7 @@ import HierarchicalDropdown from '../components/HierarchicalDropdown';
 import SearchInput from '../components/SearchInput';
 import TechChip from '../components/TechChip';
 import Loader from '../components/Loader';
+import api from '../api/axios'; // 👈 axios 인스턴스 import
 
 export default function TechStackSearch() {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ export default function TechStackSearch() {
   const [selectedTechStacks, setSelectedTechStacks] = useState([]);
   const resultsRef = useRef(null);
 
-  // 산업/업종 옵션
+  // 산업/업종 옵션 (API 명세와 동일하게 유지)
   const industryOptions = [
     { value: '1', label: '서비스업' },
     { value: '2', label: '제조·화학' },
@@ -33,9 +34,8 @@ export default function TechStackSearch() {
     { value: '10', label: '기관·협회' },
   ];
 
-  // 직무 옵션 (계층 구조)
+  // 직무 옵션 (API 명세와 동일하게 유지)
   const jobOptions = [
-    // 1. 개발 직군
     { value: 'development', label: '개발 직군', isCategory: true },
     { value: 'web-development', label: '웹개발', parent: 'development' },
     { value: 'web-master', label: '웹마스터', parent: 'development' },
@@ -46,33 +46,23 @@ export default function TechStackSearch() {
     { value: 'fullstack', label: '풀스택', parent: 'development' },
     { value: 'game-development', label: '게임개발', parent: 'development' },
     { value: 'game-master', label: 'GM(게임운영)', parent: 'development' },
-
-    // 2. 데이터 직군
     { value: 'data', label: '데이터 직군', isCategory: true },
     { value: 'data-analyst', label: '데이터분석가', parent: 'data' },
     { value: 'data-engineer', label: '데이터엔지니어', parent: 'data' },
     { value: 'data-scientist', label: '데이터 사이언티스트', parent: 'data' },
     { value: 'bi-engineer', label: 'BI 엔지니어', parent: 'data' },
-
-    // 3. 보안 직군
     { value: 'security', label: '보안 직군', isCategory: true },
     { value: 'security-monitoring', label: '보안관제', parent: 'security' },
     { value: 'security-consulting', label: '보안컨설팅', parent: 'security' },
     { value: 'information-security', label: '정보보안', parent: 'security' },
     { value: 'ciso', label: 'CISO', parent: 'security' },
-
-    // 4. 품질/테스트 직군
     { value: 'quality-test', label: '품질/테스트 직군', isCategory: true },
     { value: 'sqa', label: 'SQA', parent: 'quality-test' },
     { value: 'qa-tester', label: 'QA/테스터', parent: 'quality-test' },
-
-    // 5. 기술지원·인프라 직군
     { value: 'tech-support-infra', label: '기술지원·인프라 직군', isCategory: true },
     { value: 'tech-support', label: '기술지원', parent: 'tech-support-infra' },
     { value: 'system-engineer', label: 'SE(시스템엔지니어)', parent: 'tech-support-infra' },
     { value: 'dba', label: 'DBA', parent: 'tech-support-infra' },
-
-    // 6. 기획/PM/컨설팅 직군
     { value: 'planning-pm-consulting', label: '기획/PM/컨설팅 직군', isCategory: true },
     { value: 'development-pm', label: '개발PM', parent: 'planning-pm-consulting' },
     { value: 'it-consulting', label: 'IT컨설팅', parent: 'planning-pm-consulting' },
@@ -80,62 +70,83 @@ export default function TechStackSearch() {
     { value: 'cpo', label: 'CPO', parent: 'planning-pm-consulting' },
   ];
 
-  // 로딩 시작 시 결과 영역으로 스크롤하는 효과
   useEffect(() => {
     if (isLoading) {
-      // 로딩이 시작되면 결과 영역의 중앙으로 부드럽게 스크롤
       resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }, [isLoading]);
 
-  // 검색 결과가 표시된 후, 결과 영역을 다시 중앙에 맞춤
   useEffect(() => {
-    // 로딩이 끝났고, 검색 결과가 있을 때만 실행
     if (!isLoading && searchResults.length > 0) {
       resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }, [searchResults]); // searchResults가 업데이트될 때 실행
+  }, [searchResults]);
 
-  const handleSearch = () => {
-    console.log('검색 실행:', {
-      industry: selectedIndustry,
-      job: selectedJob,
-      keyword: searchKeyword,
-    });
+  // 👈 API 연동을 적용한 검색 핸들러
+  const handleSearch = async () => {
+    // 최소한 하나의 필터는 선택해야 검색 가능
+    if (selectedIndustry.length === 0 && selectedJob.length === 0) {
+      alert('산업/업종 또는 직무 중 하나 이상을 선택해주세요.');
+      return;
+    }
 
-    // 로딩 상태 시작
     setIsLoading(true);
-    setSelectedTechStacks([]); // 선택된 기술 스택 초기화
+    setSearchResults([]); // 이전 검색 결과 초기화
+    setSelectedTechStacks([]);
 
-    // TODO: 실제 검색 로직 구현
-    // 임시로 3초 후 로딩 종료 및 결과 표시 (실제 API 호출로 대체)
-    setTimeout(() => {
+    // API 요청을 위한 파라미터 생성
+    // 여러 값을 콤마(,)로 구분하여 전달
+    const params = {};
+
+    // 1. 유효한 'value'를 가진 객체만 필터링한 후, join 합니다.
+    const industryCodes = selectedIndustry.join(',');
+    if (industryCodes) {
+      params['industry-code'] = industryCodes;
+    }
+
+    // selectedJob은 ['web-development']와 같은 value 배열입니다.
+    // 이 value를 사용해 jobOptions에서 전체 객체를 찾고, label을 추출해야 합니다.
+    const jobLabels = selectedJob
+      .map(selectedValue => {
+        // jobOptions 배열에서 현재 선택된 value와 일치하는 객체를 찾습니다.
+        const jobObject = jobOptions.find(opt => opt.value === selectedValue);
+        // 객체를 찾았고, 그것이 카테고리가 아닐 경우에만 label을 반환합니다.
+        return (jobObject && !jobObject.isCategory) ? jobObject.label : null;
+      })
+      .filter(label => label !== null) // null 값(카테고리 등)은 배열에서 제거합니다.
+      .join(',');
+
+    if (jobLabels) {
+      params['job'] = jobLabels;
+    }
+
+    // 두 파라미터가 모두 생성되지 않았다면 API를 호출하지 않습니다.
+    if (Object.keys(params).length === 0) {
       setIsLoading(false);
-      // 임시 검색 결과 데이터
-      setSearchResults([
-        'JAVA',
-        'Spring Boot',
-        'MySQL',
-        'React',
-        'Node.js',
-        'Python',
-        'Django',
-        'PostgreSQL',
-        'MongoDB',
-        'AWS',
-        'Docker',
-        'Kubernetes',
-        'TypeScript',
-        'Vue.js',
-        'Angular',
-        'Express.js',
-        'Redis',
-        'Elasticsearch',
-        'Git',
-        'Jenkins',
-        'Grafana',
-      ]);
-    }, 3000);
+      // 선택은 했으나 유효한 값이 없는 경우이므로, 사용자에게 알릴 수 있습니다.
+      alert('유효한 산업/업종 또는 직무가 선택되지 않았습니다.');
+      return;
+    }
+
+    console.log("API 요청 직전 상태:", {
+      selectedIndustry,
+      selectedJob,
+    });
+    console.log("생성된 파라미터:", params);
+
+    try {
+      const response = await api.get('/tags', { params });
+      // API 응답에서 tagName만 추출하여 상태에 저장
+      const tagNames = response.data.tags.map((tag) => tag.tagName);
+      setSearchResults(tagNames);
+    } catch (error) {
+      console.error('Failed to fetch tech stacks:', error);
+      // 에러 발생 시 사용자에게 알림 (예: toast 메시지)
+      alert('기술 스택을 불러오는 데 실패했습니다.');
+      setSearchResults([]); // 에러 발생 시 결과 배열 비우기
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleReset = () => {
@@ -158,9 +169,8 @@ export default function TechStackSearch() {
       return;
     }
 
-    // 선택된 기술 스택을 Board 페이지로 전달하고 이동
     const newTechStacks = selectedTechStacks.map((tech) => ({
-      id: Date.now() + Math.random(), // 임시 ID
+      id: Date.now() + Math.random(),
       name: tech,
       color: 'gray.800',
     }));
@@ -172,14 +182,15 @@ export default function TechStackSearch() {
     });
   };
 
+  // SearchInput에서 Enter 키를 눌렀을 때도 검색이 실행되도록 수정
   const handleSearchSubmit = (keyword) => {
     setSearchKeyword(keyword);
-    handleSearch();
+    handleSearch(); // 키워드 설정 후 바로 handleSearch 호출
   };
 
   return (
     <Box p={8} maxW="1200px" mx="auto" minH="100vh" color="font.darkNavy">
-      <VStack spacing={8} align="stretch" >
+      <VStack spacing={8} align="stretch">
         {/* 메인 검색 카드 */}
         <Card
           variant="outlined"
@@ -190,9 +201,7 @@ export default function TechStackSearch() {
           color="font.darkNavy"
         >
           <VStack spacing={6} align="stretch">
-            {/* 드롭다운 섹션 */}
             <VStack spacing={4} align="stretch">
-              {/* 산업/업종 선택 */}
               <VStack spacing={2} align="stretch">
                 <Dropdown
                   options={industryOptions}
@@ -202,8 +211,6 @@ export default function TechStackSearch() {
                   multiple={true}
                 />
               </VStack>
-
-              {/* 직무 선택 */}
               <VStack spacing={2} align="stretch">
                 <HierarchicalDropdown
                   options={jobOptions}
@@ -214,18 +221,16 @@ export default function TechStackSearch() {
                 />
               </VStack>
             </VStack>
-
-            {/* 상세 검색 섹션 */}
-            <VStack spacing={4} align="stretch" m={3} >
+            <VStack spacing={4} align="stretch" m={3}>
               <Text textAlign="start" fontWeight="600" color="gray.700">
                 상세 검색
               </Text>
               <HStack spacing={3}>
                 <SearchInput
                   value={searchKeyword}
-                  onChange={setSearchKeyword}
-                  onSubmit={handleSearchSubmit}
-                  onClear={handleReset}
+                  onChange={(e) => setSearchKeyword(e.target.value)} // 👈 직접 핸들러 연결
+                  onSubmit={handleSearch} // 👈 Enter 키 입력 시 handleSearch 호출
+                  onClear={() => setSearchKeyword('')} // 👈 초기화 로직 수정
                   placeholder="기업명, 관심 기술 등을 입력하세요"
                   borderColor="gray.300"
                 />
@@ -251,7 +256,6 @@ export default function TechStackSearch() {
             <Loader fullscreen={false} height="300px" text="기술 스택을 검색하고 있습니다..." />
           ) : searchResults.length > 0 ? (
             <VStack spacing={6} align="stretch" m={5}>
-              {/* 결과 제목 */}
               <VStack spacing={2} align="center">
                 <Heading size="3xl" fontWeight="700" color="font.darkNavy" mt={4}>
                   추천하는 기술 스택
@@ -260,10 +264,9 @@ export default function TechStackSearch() {
                   선택한 산업/업종, 직무에서 우대하는 기술 스택이에요
                 </Text>
               </VStack>
-
-              {/* 기술 스택 그리드 */}
               <Box m={3}>
                 <VStack spacing={6} align="stretch">
+                  {/* 검색된 기술 스택을 동적으로 렌더링 */}
                   {Array.from({ length: Math.ceil(searchResults.length / 7) }, (_, rowIndex) => (
                     <HStack key={rowIndex} spacing={4} justify="center" flexWrap="wrap">
                       {searchResults.slice(rowIndex * 7, (rowIndex + 1) * 7).map((tech) => (
@@ -280,8 +283,6 @@ export default function TechStackSearch() {
                   ))}
                 </VStack>
               </Box>
-
-              {/* 안내 메시지 */}
               <VStack spacing={2} align="center" py={4}>
                 <HStack spacing={1} align="center">
                   <Text fontSize="sm" color="gray.500" textAlign="start" mb={-1}>
@@ -292,8 +293,6 @@ export default function TechStackSearch() {
                   나만의 대시보드를 만들어 관련 정보를 확인하세요!
                 </Text>
               </VStack>
-
-              {/* 대시보드 생성 버튼 */}
               <Center>
                 <Button
                   variant="solid"
