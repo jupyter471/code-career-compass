@@ -56,11 +56,11 @@ export default function TechDetail() {
               category: 'Framework',
             },
             {
-              name: 'Hibernate',
+              name: 'JPA',
               description: '객체와 DB를 매칭해주는 ORM 프레임워크',
               category: 'Framework',
             },
-            { name: 'Gradle', description: '빌드 & 의존성 관리 도구', category: 'Build Tool' },
+            { name: 'Docker', description: '빌드 & 의존성 관리 도구', category: 'Build Tool' },
           ],
         });
         setIsLoading(false);
@@ -91,7 +91,15 @@ export default function TechDetail() {
       <VStack spacing={8} align="stretch">
         {/* 헤더 섹션 */}
         <Box textAlign="center">
-          <Heading size="2xl" fontWeight="700" color="gray.800">
+          <Heading
+            size="3xl"
+            fontWeight="700"
+            color="gray.800"
+            borderBottom="1px solid"
+            borderColor="gray.200"
+            pb={4}
+            mb={8}
+          >
             {techData.name}
           </Heading>
         </Box>
@@ -99,27 +107,33 @@ export default function TechDetail() {
         {/* 메인 컨텐츠 영역 */}
         <VStack spacing={8} align="stretch">
           {/* 상단: 관심도 추이와 선배들의 발자취 */}
-          <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={8} minH="400px">
+          <HStack spacing={8} align="stretch" minH="400px">
             {/* 좌측: 관심도 추이 */}
-            <Card size="lg" height="100%">
+            <Card
+              bg="#FEFEFE"
+              size="lg"
+              height="100%"
+              flex="2"
+              shadow="0 4px 16px rgba(0, 0, 0, 0.15)"
+            >
               <VStack spacing={4} align="stretch" height="100%">
                 <HStack spacing={2} align="center">
-                  <Text fontSize="lg" fontWeight="600" color="red.500">
+                  <Text fontSize="2xl" fontWeight="600" color="red.500">
                     ↗
                   </Text>
-                  <Heading size="md" fontWeight="600" color="gray.800">
+                  <Heading size="2xl" fontWeight="600" color="gray.800">
                     관심도 추이
                   </Heading>
                 </HStack>
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="lg" color="gray.600" textAlign="start">
                   {techData.name} 관련 스택오버플로우 게시글 수(연도별)
                 </Text>
-                <Text fontSize="sm" color="gray.800" fontWeight="600">
+                <Text fontSize="lg" color="gray.800" fontWeight="600" textAlign="end">
                   2025년 상반기 게시글 수: 3,256
                 </Text>
                 {/* TODO: 실제 차트 컴포넌트로 대체 */}
                 <Box
-                  bg="gray.50"
+                  bg="#FEFEFE"
                   p={6}
                   borderRadius="md"
                   flex="1"
@@ -135,17 +149,24 @@ export default function TechDetail() {
             </Card>
 
             {/* 우측: 선배들의 발자취 */}
-            <Card variant="unstyled" size="lg" height="100%">
+            <Card
+              bg="#FEFEFE"
+              variant="unstyled"
+              size="lg"
+              height="100%"
+              flex="1"
+              shadow="0 4px 16px rgba(0, 0, 0, 0.15)"
+            >
               <VStack spacing={4} align="stretch" height="100%">
                 <HStack spacing={2} align="center">
-                  <Text fontSize="lg" fontWeight="600" color="red.500">
+                  <Text fontSize="2xl" fontWeight="600" color="red.500">
                     🚀
                   </Text>
-                  <Heading size="md" fontWeight="600" color="gray.800">
+                  <Heading size="2xl" fontWeight="600" color="gray.800">
                     선배들의 발자취
                   </Heading>
                 </HStack>
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="lg" color="gray.600" textAlign="start">
                   {techData.name}와 함께 자주 사용되는 기술 스택
                 </Text>
 
@@ -155,21 +176,21 @@ export default function TechDetail() {
                   display="flex"
                   alignItems="flex-end"
                   justifyContent="center"
-                  height="200px"
+                  height="300px"
                 >
                   <HStack spacing={8} align="flex-end" height="100%">
                     {techData.relatedTechs.map((tech, index) => {
-                      const heights = [80, 120, 160]; // 높이 차이 (Spring Boot, JPA, Docker 순)
+                      const heights = [150, 200, 250]; // 높이 차이 (Spring Boot, JPA, Docker 순) - 높이 증가
                       const colors = ['purple.200', 'purple.400', 'purple.600']; // 색상
-                      const height = heights[index] || 80;
+                      const height = heights[index] || 150;
                       const color = colors[index] || 'purple.200';
 
                       return (
-                        <VStack key={index} spacing={2} align="center" height="100%">
+                        <VStack key={index} spacing={4} align="center" height="300%">
                           {/* 막대 그래프 (내부에 순위와 기술명 포함) */}
                           <Box
                             position="relative"
-                            width="60px"
+                            width="120px"
                             height={`${height}px`}
                             bg={color}
                             borderRadius="md"
@@ -186,8 +207,8 @@ export default function TechDetail() {
                             >
                               {/* 순위 번호 */}
                               <Box
-                                width="20px"
-                                height="20px"
+                                width="40px"
+                                height="40px"
                                 bg="white"
                                 borderRadius="full"
                                 display="flex"
@@ -196,21 +217,21 @@ export default function TechDetail() {
                                 border="1px solid"
                                 borderColor="gray.300"
                                 position="absolute"
-                                top="8px"
+                                top="20px"
                               >
-                                <Text fontSize="xs" fontWeight="bold" color="gray.700">
+                                <Text fontSize="1.5xl" fontWeight="600" color="primary.9">
                                   {index + 1}
                                 </Text>
                               </Box>
 
                               {/* 기술명 */}
                               <Text
-                                fontSize="xs"
+                                fontSize="xl"
                                 fontWeight="600"
                                 color="white"
                                 textAlign="center"
                                 position="absolute"
-                                bottom="8px"
+                                bottom="30px"
                                 textShadow="0 1px 2px rgba(0,0,0,0.5)"
                               >
                                 {tech.name}
@@ -224,120 +245,126 @@ export default function TechDetail() {
                 </Box>
               </VStack>
             </Card>
-          </SimpleGrid>
+          </HStack>
 
-          {/* 하단: 인기 게시글과 채택된 답변 */}
-          <VStack spacing={8} align="stretch">
-            {/* 인기 게시글 */}
-            <Card size="lg">
-              <VStack spacing={4} align="stretch">
-                <HStack spacing={2} align="center">
-                  <Text textAlign="start" fontSize="lg" fontWeight="600" color="red.500">
-                    🔥
-                  </Text>
-                  <Heading textAlign="start" size="md" fontWeight="600" color="gray.800">
-                    인기 게시글
-                  </Heading>
-                </HStack>
-                <Text textAlign="start" fontSize="sm" color="gray.600">
-                  {techData.name} 관련 스택오버플로우 인기 게시글
+          {/* 하단: 인기 컨텐츠 */}
+          <Card bg="#FEFEFE" size="lg" shadow="0 4px 16px rgba(0, 0, 0, 0.15)">
+            <VStack spacing={6} align="stretch">
+              <HStack spacing={2} align="center">
+                <Text textAlign="start" fontSize="lg" fontWeight="600" color="red.500">
+                  🔥
                 </Text>
+                <Heading textAlign="start" size="2xl" fontWeight="600" color="gray.800">
+                  인기 컨텐츠
+                </Heading>
+              </HStack>
+              <Text textAlign="start" fontSize="lg" color="gray.600">
+                {techData.name} 관련 스택오버플로우 인기 게시글
+              </Text>
 
-                <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="md" p={4}>
-                  <VStack spacing={4} align="stretch">
-                    <Heading textalign="start" size="sm" fontWeight="600" color="gray.800">
+              {/* 인기 게시글과 채택된 답변을 세로로 배치 */}
+              <VStack spacing={12} align="stretch">
+                {/* 인기 게시글 */}
+                <Box bg="#FEFEFE" border="1px solid" borderColor="gray.200" borderRadius="md" p={4}>
+                  <VStack spacing={5} align="stretch">
+                    <Heading size="xl" fontWeight="600" color="gray.800" textAlign="start">
                       {techData.popularContent.title}
                     </Heading>
-                    <Text textAlign="start" fontSize="sm" color="gray.600">
+                    <Text fontSize="lg" color="gray.600" textAlign="start" spacing={2}>
                       {techData.popularContent.body}
                     </Text>
                     <Box
-                      bg="gray.100"
+                      bg="gray.200"
+                      color="black"
                       p={3}
                       borderRadius="md"
                       fontFamily="mono"
-                      fontSize="sm"
+                      fontSize="md"
                       textAlign="left"
                     >
                       <pre>{techData.popularContent.code}</pre>
                     </Box>
-                    <HStack justify="space-between" align="center">
-                      <Text fontSize="sm" color="gray.500">
-                        {techData.popularContent.date}
-                      </Text>
-                      <Text fontSize="sm" color="gray.600">
-                        추천 {techData.popularContent.upvotes}
-                      </Text>
-                    </HStack>
+                    <Box borderTop="1px solid" borderColor="gray.200" pt={3}>
+                      <HStack justify="space-between" align="center">
+                        <Text fontSize="sm" color="gray.500">
+                          {techData.popularContent.date}
+                        </Text>
+                        <Text fontSize="sm" color="gray.600">
+                          추천 {techData.popularContent.upvotes}
+                        </Text>
+                      </HStack>
+                    </Box>
                   </VStack>
                 </Box>
 
-                <Button
-                  variant="outline"
-                  size="sm"
-                  alignSelf="center"
-                  borderColor="primary.500"
-                  bg="white"
-                  color="primary.500"
-                  _hover={{
-                    bg: 'primary.500',
-                    color: 'white',
-                  }}
-                  onClick={() =>
-                    window.open(
-                      `https://stackoverflow.com/questions/tagged/${techData.name.toLowerCase()}`,
-                      '_blank',
-                    )
-                  }
+                {/* 채택된 답변 */}
+                <Box
+                  bg="rgba(163, 165, 193, 0.12)"
+                  border="1px solid"
+                  borderColor="gray.200"
+                  borderRadius="md"
+                  p={4}
                 >
-                  태그 관련 글 더 보기 ↗
-                </Button>
-              </VStack>
-            </Card>
-
-            {/* 채택된 답변 */}
-            <Card size="lg">
-              <VStack spacing={4} align="stretch">
-                <HStack spacing={2} align="center">
-                  <Text textAlign="start" fontSize="lg" fontWeight="600" color="gray.800">
-                    ✓
-                  </Text>
-                  <Heading textAlign="start" size="md" fontWeight="600" color="gray.800">
-                    채택된 답변
-                  </Heading>
-                </HStack>
-
-                <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="md" p={4}>
-                  <VStack spacing={3} align="stretch">
-                    <Text textAlign="start" fontSize="sm" color="gray.600">
+                  <VStack spacing={4} align="stretch">
+                    <HStack spacing={2} align="center">
+                      <Text fontSize="xl" fontWeight="600" color="gray.800">
+                        채택된 답변
+                      </Text>
+                    </HStack>
+                    <Text fontSize="lg" color="gray.600" textAlign="start">
                       {techData.popularContent.acceptedAnswer.body}
                     </Text>
                     {techData.popularContent.acceptedAnswer.code.map((codeBlock, index) => (
                       <Box
                         key={index}
-                        bg="gray.100"
+                        bg="gray.200"
+                        color="bla"
                         p={3}
                         borderRadius="md"
                         fontFamily="mono"
-                        fontSize="sm"
+                        fontSize="md"
                         textAlign="left"
                       >
                         <pre>{codeBlock}</pre>
                       </Box>
                     ))}
-                    <HStack justify="space-between" align="center">
-                      <Text fontSize="sm" color="gray.500">
-                        {techData.popularContent.acceptedAnswer.date}
-                      </Text>
-                      <Text fontSize="sm" color="gray.600">
-                        추천 {techData.popularContent.acceptedAnswer.upvotes}
-                      </Text>
-                    </HStack>
+                    <Box borderTop="1px solid" borderColor="gray.200" pt={3}>
+                      <HStack justify="space-between" align="center">
+                        <Text fontSize="sm" color="gray.500">
+                          {techData.popularContent.acceptedAnswer.date}
+                        </Text>
+                        <Text fontSize="sm" color="gray.600">
+                          추천 {techData.popularContent.acceptedAnswer.upvotes}
+                        </Text>
+                      </HStack>
+                    </Box>
                   </VStack>
                 </Box>
               </VStack>
-            </Card>
-          </VStack>
+
+              <Button
+                mt={3}
+                variant="outline"
+                size="lg"
+                alignSelf="center"
+                borderColor="primary.9"
+                bg="white"
+                color="primary.9"
+                _hover={{
+                  bg: 'primary.9',
+                  color: 'white',
+                }}
+                onClick={() =>
+                  window.open(
+                    `https://stackoverflow.com/questions/tagged/${techData.name.toLowerCase()}`,
+                    '_blank',
+                  )
+                }
+              >
+                태그 관련 글 더 보기 ↗
+              </Button>
+            </VStack>
+          </Card>
         </VStack>
       </VStack>
     </Box>
