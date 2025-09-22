@@ -122,11 +122,11 @@ export default function NavBar({ forceInverted = false }) {
               onClick={handleLogout}
               variant="outline"
               size={{ base: 'sm', md: 'md' }}
-              color={inverted ? 'white' : 'font.darkNavy'}
-              borderColor={inverted ? 'white' : 'font.darkNavy'}
+              color={inverted ? 'white' : 'primary.9'}
+              borderColor={inverted ? 'white' : 'primary.9'}
               _hover={{
-                bg: inverted ? 'whiteAlpha.200' : 'gray.50',
-                borderColor: inverted ? 'white' : 'font.darkNavy',
+                bg: inverted ? 'primary.9' : 'white',
+                borderColor: inverted ? 'primary.9' : 'white',
               }}
               _active={{
                 bg: inverted ? 'whiteAlpha.300' : 'gray.100',

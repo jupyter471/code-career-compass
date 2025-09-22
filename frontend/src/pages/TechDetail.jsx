@@ -3,6 +3,20 @@ import { Box, VStack, HStack, Text, Heading, SimpleGrid, Button } from '@chakra-
 import { useParams, useNavigate } from 'react-router-dom';
 import Card from '../components/Card';
 import axios from '../api/axios';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+} from 'chart.js';
+import { Line } from 'react-chartjs-2';
+
+// Chart.js 등록
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
 
 export default function TechDetail() {
   const { id } = useParams();
@@ -96,6 +110,129 @@ export default function TechDetail() {
     fetchTechData();
   }, [fetchTechData]);
 
+  // 차트 데이터 준비 함수
+  const prepareChartData = (interestTrends) => {
+    if (!interestTrends || interestTrends.length === 0) {
+      return {
+        labels: [],
+        datasets: [],
+      };
+    }
+
+    // 2025년 제외하고 년도별로 정렬
+    const filteredTrends = interestTrends.filter((trend) => trend.year !== 2025);
+    const sortedTrends = [...filteredTrends].sort((a, b) => a.year - b.year);
+
+    return {
+      labels: sortedTrends.map((trend) => trend.year.toString()),
+      datasets: [
+        {
+          label: '게시글 수',
+          data: sortedTrends.map((trend) => trend.rate),
+          borderColor: '#8B5CF6', // purple.500 색상
+          backgroundColor: 'rgba(139, 92, 246, 0.1)',
+          borderWidth: 3,
+          pointBackgroundColor: '#8B5CF6',
+          pointBorderColor: '#fff',
+          pointBorderWidth: 2,
+          pointRadius: 6,
+          pointHoverRadius: 8,
+          pointHoverBackgroundColor: '#7C3AED',
+          pointHoverBorderColor: '#fff',
+          pointHoverBorderWidth: 3,
+          tension: 0.4, // 부드러운 곡선
+          fill: true, // 영역 채우기
+        },
+      ],
+    };
+  };
+
+  // 차트 옵션
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false, // 범례 숨기기
+      },
+      title: {
+        display: false, // 제목 숨기기
+      },
+      tooltip: {
+        backgroundColor: 'rgba(0, 0, 0, 0.9)',
+        titleColor: 'white',
+        bodyColor: 'white',
+        borderColor: '#8B5CF6',
+        borderWidth: 2,
+        cornerRadius: 12,
+        displayColors: false,
+        titleFont: {
+          size: 14,
+          weight: 'bold',
+        },
+        bodyFont: {
+          size: 13,
+          weight: '500',
+        },
+        padding: 12,
+        callbacks: {
+          title: function (context) {
+            return `${context[0].label}년`;
+          },
+          label: function (context) {
+            return `게시글 수: ${context.parsed.y.toLocaleString()}개`;
+          },
+        },
+      },
+    },
+    scales: {
+      x: {
+        grid: {
+          display: false, // x축 그리드 숨기기
+        },
+        border: {
+          display: false,
+        },
+        ticks: {
+          color: '#6B7280',
+          font: {
+            size: 13,
+            weight: '600',
+          },
+          padding: 8,
+        },
+      },
+      y: {
+        grid: {
+          color: 'rgba(0, 0, 0, 0.08)',
+          drawBorder: false,
+          lineWidth: 1,
+        },
+        border: {
+          display: false,
+        },
+        ticks: {
+          color: '#6B7280',
+          font: {
+            size: 12,
+            weight: '500',
+          },
+          padding: 8,
+          callback: function (value) {
+            if (value >= 1000) {
+              return (value / 1000).toFixed(1) + 'K';
+            }
+            return value.toLocaleString();
+          },
+        },
+      },
+    },
+    interaction: {
+      intersect: false,
+      mode: 'index',
+    },
+  };
+
   if (isLoading) {
     return (
       <Box p={8} maxW="1200px" mx="auto" minH="100vh">
@@ -155,24 +292,40 @@ export default function TechDetail() {
                   {techData.name} 관련 스택오버플로우 게시글 수(연도별)
                 </Text>
                 <Text fontSize="lg" color="gray.800" fontWeight="600" textAlign="end">
-                  2025년 상반기 게시글 수:{' '}
-                  {techData.interestTrends.length > 0
-                    ? techData.interestTrends[techData.interestTrends.length - 1].rate
-                    : 0}
+                  2025년도 게시글 수:{' '}
+                  {techData.interestTrends && techData.interestTrends.length > 0
+                    ? techData.interestTrends
+                        .filter((trend) => trend.year === 2025)
+                        .map((trend) => trend.rate.toLocaleString())
+                        .join('') || '0'
+                    : '0'}
                 </Text>
-                {/* TODO: 실제 차트 컴포넌트로 대체 */}
+                {/* Chart.js 차트 */}
                 <Box
-                  bg="#FEFEFE"
+                  bg="white"
                   p={6}
-                  borderRadius="md"
+                  borderRadius="lg"
                   flex="1"
-                  display="flex"
-                  alignItems="center"
-                  justifyContent="center"
+                  height="320px"
+                  position="relative"
+                  border="1px solid"
+                  borderColor="gray.100"
+                  boxShadow="sm"
                 >
-                  <Text color="gray.500">
-                    차트 영역 (Chart.js 또는 다른 차트 라이브러리 사용 예정)
-                  </Text>
+                  {techData.interestTrends && techData.interestTrends.length > 0 ? (
+                    <Line data={prepareChartData(techData.interestTrends)} options={chartOptions} />
+                  ) : (
+                    <Box display="flex" alignItems="center" justifyContent="center" height="100%">
+                      <VStack spacing={2}>
+                        <Text color="gray.500" fontSize="lg" fontWeight="500">
+                          차트 데이터가 없습니다
+                        </Text>
+                        <Text color="gray.400" fontSize="sm">
+                          API에서 데이터를 가져오는 중입니다
+                        </Text>
+                      </VStack>
+                    </Box>
+                  )}
                 </Box>
               </VStack>
             </Card>
