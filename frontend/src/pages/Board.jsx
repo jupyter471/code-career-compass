@@ -14,6 +14,24 @@ export default function Board() {
   const [techStacks, setTechStacks] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [userInfo, setUserInfo] = useState({ nickname: '사용자' }); // 사용자 정보 상태
+
+  // 사용자 정보 가져오기
+  const fetchUserInfo = async () => {
+    try {
+      // TODO: 실제 사용자 정보 API 엔드포인트로 변경 필요
+      // const response = await axios.get('/members/me');
+      // setUserInfo({ nickname: response.data.nickname });
+
+      // 임시로 localStorage에서 사용자 정보 가져오기 (로그인 시 저장했다고 가정)
+      const savedUserInfo = localStorage.getItem('userInfo');
+      if (savedUserInfo) {
+        setUserInfo(JSON.parse(savedUserInfo));
+      }
+    } catch (error) {
+      console.error('사용자 정보를 가져오는데 실패했습니다:', error);
+    }
+  };
 
   // 실제 API 호출로 사용자의 기술 스택 목록 가져오기
   useEffect(() => {
@@ -28,6 +46,9 @@ export default function Board() {
           navigate('/signin');
           return;
         }
+
+        // 사용자 정보 가져오기
+        await fetchUserInfo();
 
         // 사용자의 대시보드 데이터 가져오기
         const response = await axios.get('/dashboards/my');
@@ -84,6 +105,14 @@ export default function Board() {
   }, [location.state, navigate, location.pathname]);
 
   const handleAddTechCard = () => {
+    // 로그인 상태 확인
+    const token = localStorage.getItem('accessToken');
+    if (!token) {
+      alert('기술 스택을 추가하려면 로그인이 필요합니다.');
+      navigate('/signin');
+      return;
+    }
+
     navigate('/stacks/search'); // 기술 스택 검색 페이지로 이동
   };
 
@@ -126,14 +155,15 @@ export default function Board() {
           {/* 헤더 */}
           <Box>
             <Heading fontSize="2xl" fontWeight="700" textAlign="center" mb={4}>
-              ○○○님의 기술 대시보드
+              {userInfo.nickname}님의 기술 대시보드
             </Heading>
             <VStack spacing={2} align="center" mb={-2}>
               <Text fontSize="xl" color="gray.600" fontWeight="500">
                 현재 존재하는 기술 카드가 없습니다.
               </Text>
               <Text fontSize="xl" color="gray.600" fontWeight="500">
-                '기술 카드 추가하기'를 눌러 ○○○님에게 필요한 기술 스택을 확인해보세요.
+                '기술 카드 추가하기'를 눌러 {userInfo.nickname}님에게 필요한 기술 스택을
+                확인해보세요.
               </Text>
             </VStack>
           </Box>
@@ -207,11 +237,11 @@ export default function Board() {
         {/* 헤더 */}
         <Box>
           <Heading size="2xl" fontWeight="700" textAlign="center" mb={4}>
-            ○○○님의 기술 대시보드
+            {userInfo.nickname}님의 기술 대시보드
           </Heading>
           <VStack spacing={3} align="center">
             <Text fontSize="xl" color="gray.600" fontWeight="500" mb={-2}>
-              ○○○님이 학습하고 싶다고 선택한 기술 스택이에요
+              {userInfo.nickname}님이 학습하고 싶다고 선택한 기술 스택이에요
             </Text>
             <Text fontSize="xl" color="gray.600" fontWeight="500">
               카드를 클릭해서 기술 관련 콘텐츠를 확인해보세요
