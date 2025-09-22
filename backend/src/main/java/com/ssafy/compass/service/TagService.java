@@ -27,9 +27,12 @@ import java.util.stream.Collectors;
 public class TagService {
     private final JobCodeRepository jobCodeRepository;
     private final TagRepository tagRepository;
-    public TagResponse getJobKeyword(String job) {
+    public TagResponse getJobKeyword(List<String> jobs) {
         //Map 기반 검색
-        List<Long> tagIds = TagKeywords.find(job);
+        Set<Long> tagIds = new HashSet<>();
+        for (String job : jobs) {
+            tagIds.addAll(TagKeywords.find(job));
+        }
 
         if (tagIds.isEmpty()) {
             throw new CompassException(ExceptionCode.TAG_NOT_FOUND);
