@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import axios from '../api/axios';
 import { Box, Text, VStack, HStack, Link, Image } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import AuthInput from '../components/AuthInput';
@@ -13,6 +14,8 @@ function Signup() {
     nickname: '',
     password: '',
   });
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(false);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -22,10 +25,24 @@ function Signup() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // 회원가입 로직 구현
-    console.log('Signup data:', formData);
+    setError(null);
+    setSuccess(false);
+    try {
+      // API 요구에 맞게 nickname → name으로 변환
+      const payload = {
+        name: formData.nickname,
+        password: formData.password,
+        email: formData.email,
+      };
+      await axios.post('/members/register', payload);
+      setSuccess(true);
+      alert('회원가입이 완료되었습니다!');
+      navigate('/signin');
+    } catch (err) {
+      setError('회원가입에 실패했습니다.');
+    }
   };
 
   const handleSignInClick = () => {
@@ -158,6 +175,13 @@ function Signup() {
                 </Text>
               </HStack>
 
+              {/* 에러/성공 메시지 */}
+              {error && (
+                <Text color="red.300" fontSize="sm" textAlign="center">{error}</Text>
+              )}
+              {success && (
+                <Text color="green.300" fontSize="sm" textAlign="center">회원가입이 완료되었습니다!</Text>
+              )}
               {/* Sign Up Button */}
               <Button
                 type="submit"
