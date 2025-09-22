@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Box, Text, VStack, HStack } from '@chakra-ui/react';
+import { Box, Text, VStack, HStack, IconButton } from '@chakra-ui/react';
 
 const Dropdown = ({
   // 기본 props
@@ -20,13 +20,15 @@ const Dropdown = ({
   width = '100%',
   maxHeight = '200px',
   bg = 'white',
-  borderColor = 'neutral.blueGray',
 
   // 비활성화
   isDisabled = false,
 
   // 커스텀 렌더링
   renderOption,
+
+  // 선택된 항목 표시 여부
+  showSelectedItems = true,
 
   // 기타
   ...rest
@@ -68,6 +70,17 @@ const Dropdown = ({
     }
   };
 
+  // 개별 선택 해제
+  const removeOption = (optionValue) => {
+    if (isDisabled) return;
+    if (multiple) {
+      const newValue = selectedValues.filter((v) => v !== optionValue);
+      onChange?.(newValue);
+    } else {
+      onChange?.(null);
+    }
+  };
+
   // 드롭다운 열기/닫기
   const toggleDropdown = () => {
     if (isDisabled) return;
@@ -83,6 +96,56 @@ const Dropdown = ({
     return label || placeholder;
   };
 
+  // 선택된 항목 렌더링
+  const renderSelectedItems = () => {
+    if (selectedOptions.length === 0) {
+      return (
+        <Text color="font.purpleGray" fontSize="sm">
+          {placeholder}
+        </Text>
+      );
+    }
+
+    if (multiple) {
+      return (
+        <HStack spacing={2} flexWrap="wrap" align="flex-start">
+          {selectedOptions.map((option) => (
+            <Box
+              key={option.value}
+              bg="font.offWhite"
+              px={2}
+              py={1}
+              borderRadius="full"
+              fontSize="xs"
+              display="flex"
+              alignItems="center"
+              gap={1}
+            >
+              <Text>{option.label}</Text>
+              <IconButton
+                size="xs"
+                variant="ghost"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeOption(option.value);
+                }}
+                aria-label="제거"
+              >
+                ×
+              </IconButton>
+            </Box>
+          ))}
+        </HStack>
+      );
+    } else {
+      return (
+        <Text fontSize="sm" color="font.darkNavy">
+          {selectedOptions[0]?.label}
+        </Text>
+      );
+    }
+  };
+
   return (
     <Box width={width} position="relative" ref={dropdownRef} {...rest}>
       {/* 라벨 */}
@@ -96,7 +159,7 @@ const Dropdown = ({
       <Box
         bg="transparent"
         borderBottom="1px solid"
-        borderColor={isOpen ? 'primary.9' : borderColor}
+        borderColor={isOpen ? 'primary.9' : 'gray.400'}
         p={3}
         cursor={isDisabled ? 'not-allowed' : 'pointer'}
         onClick={toggleDropdown}
@@ -189,6 +252,13 @@ const Dropdown = ({
               </Box>
             )}
           </Box>
+        </Box>
+      )}
+
+      {/* 선택된 항목들 (드롭다운 외부 하단) */}
+      {showSelectedItems && selectedOptions.length > 0 && (
+        <Box mt={2} p={3} bg="font.offWhite" borderRadius="md">
+          {renderSelectedItems()}
         </Box>
       )}
     </Box>

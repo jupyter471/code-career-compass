@@ -34,11 +34,11 @@ export default function Loader({
         <Image
           src={gifSrc}
           alt="로딩 중"
-          boxSize={{ base: "72px", md: "96px" }}
+          boxSize={{ base: "130px", md: "160px" }}
           objectFit="contain"
           draggable={false}
         />
-        <Text color="font.purpleGray" fontSize={{ base: "sm", md: "md" }} {...textProps}>
+        <Text color="neutral.darkGray" fontSize={{ base: "xl", md: "xl" }} {...textProps}>
           {text}
         </Text>
       </VStack>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Box, VStack, HStack, Text, Heading, Center, SimpleGrid } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import Card from '../components/Card';
@@ -7,7 +7,7 @@ import Dropdown from '../components/Dropdown';
 import HierarchicalDropdown from '../components/HierarchicalDropdown';
 import SearchInput from '../components/SearchInput';
 import TechChip from '../components/TechChip';
-import compassLoader from '../assets/compass-loader.gif';
+import Loader from '../components/Loader';
 
 export default function TechStackSearch() {
   const navigate = useNavigate();
@@ -17,6 +17,7 @@ export default function TechStackSearch() {
   const [isLoading, setIsLoading] = useState(false);
   const [searchResults, setSearchResults] = useState([]);
   const [selectedTechStacks, setSelectedTechStacks] = useState([]);
+  const resultsRef = useRef(null);
 
   // 산업/업종 옵션
   const industryOptions = [
@@ -78,6 +79,22 @@ export default function TechStackSearch() {
     { value: 'ict-consulting', label: 'ICT컨설팅', parent: 'planning-pm-consulting' },
     { value: 'cpo', label: 'CPO', parent: 'planning-pm-consulting' },
   ];
+
+  // 로딩 시작 시 결과 영역으로 스크롤하는 효과
+  useEffect(() => {
+    if (isLoading) {
+      // 로딩이 시작되면 결과 영역의 중앙으로 부드럽게 스크롤
+      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [isLoading]);
+
+  // 검색 결과가 표시된 후, 결과 영역을 다시 중앙에 맞춤
+  useEffect(() => {
+    // 로딩이 끝났고, 검색 결과가 있을 때만 실행
+    if (!isLoading && searchResults.length > 0) {
+      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [searchResults]); // searchResults가 업데이트될 때 실행
 
   const handleSearch = () => {
     console.log('검색 실행:', {
@@ -161,14 +178,16 @@ export default function TechStackSearch() {
   };
 
   return (
-    <Box p={8} maxW="1200px" mx="auto" minH="100vh">
-      <VStack spacing={8} align="stretch">
+    <Box p={8} maxW="1200px" mx="auto" minH="100vh" color="font.darkNavy">
+      <VStack spacing={8} align="stretch" >
         {/* 메인 검색 카드 */}
         <Card
           variant="outlined"
+          borderColor={'gray.300'}
           size="lg"
           title="필요 기술 스택 검색"
           subtitle="산업/업종과 직무를 선택하고 키워드를 입력하여 학습해야 할 기술스택을 확인해보세요."
+          color="font.darkNavy"
         >
           <VStack spacing={6} align="stretch">
             {/* 드롭다운 섹션 */}
@@ -182,43 +201,6 @@ export default function TechStackSearch() {
                   placeholder="산업/업종을 선택하세요"
                   multiple={true}
                 />
-                {selectedIndustry.length > 0 && (
-                  <HStack spacing={2} flexWrap="wrap">
-                    {selectedIndustry.map((industry) => (
-                      <Box
-                        key={industry}
-                        border="1px solid"
-                        borderColor="primary.200"
-                        borderRadius="full"
-                        px={3}
-                        py={1}
-                        display="flex"
-                        alignItems="center"
-                        gap={2}
-                      >
-                        <Text fontSize="sm" color="primary.700" fontWeight="500">
-                          {industryOptions.find((opt) => opt.value === industry)?.label}
-                        </Text>
-                        <Box
-                          as="button"
-                          onClick={() =>
-                            setSelectedIndustry(
-                              selectedIndustry.filter((item) => item !== industry),
-                            )
-                          }
-                          cursor="pointer"
-                          color="primary.500"
-                          fontSize="sm"
-                          fontWeight="bold"
-                          _hover={{ color: 'primary.700' }}
-                          aria-label="제거"
-                        >
-                          ×
-                        </Box>
-                      </Box>
-                    ))}
-                  </HStack>
-                )}
               </VStack>
 
               {/* 직무 선택 */}
@@ -230,44 +212,11 @@ export default function TechStackSearch() {
                   placeholder="직무를 선택하세요"
                   multiple={true}
                 />
-                {selectedJob.length > 0 && (
-                  <HStack spacing={2} flexWrap="wrap">
-                    {selectedJob.map((job) => (
-                      <Box
-                        key={job}
-                        border="1px solid"
-                        borderColor="accent.200"
-                        borderRadius="full"
-                        px={3}
-                        py={1}
-                        display="flex"
-                        alignItems="center"
-                        gap={2}
-                      >
-                        <Text fontSize="sm" color="accent.700" fontWeight="500">
-                          {jobOptions.find((opt) => opt.value === job)?.label}
-                        </Text>
-                        <Box
-                          as="button"
-                          onClick={() => setSelectedJob(selectedJob.filter((item) => item !== job))}
-                          cursor="pointer"
-                          color="accent.500"
-                          fontSize="sm"
-                          fontWeight="bold"
-                          _hover={{ color: 'accent.700' }}
-                          aria-label="제거"
-                        >
-                          ×
-                        </Box>
-                      </Box>
-                    ))}
-                  </HStack>
-                )}
               </VStack>
             </VStack>
 
             {/* 상세 검색 섹션 */}
-            <VStack spacing={4} align="stretch" m={3}>
+            <VStack spacing={4} align="stretch" m={3} >
               <Text textAlign="start" fontWeight="600" color="gray.700">
                 상세 검색
               </Text>
@@ -278,11 +227,17 @@ export default function TechStackSearch() {
                   onSubmit={handleSearchSubmit}
                   onClear={handleReset}
                   placeholder="기업명, 관심 기술 등을 입력하세요"
+                  borderColor="gray.300"
                 />
                 <Button variant="outline" onClick={handleReset} title="필터 초기화">
                   필터 초기화
                 </Button>
-                <Button variant="solid" colorPalette="accent" onClick={handleSearch}>
+                <Button
+                  variant="solid"
+                  bg="colorPalette.primary.9"
+                  color="font.offWhite"
+                  onClick={handleSearch}
+                >
                   검색
                 </Button>
               </HStack>
@@ -291,21 +246,14 @@ export default function TechStackSearch() {
         </Card>
 
         {/* 검색 결과 영역 */}
-        <Box>
+        <Box ref={resultsRef}>
           {isLoading ? (
-            <Center py={12}>
-              <VStack spacing={4}>
-                <Box as="img" src={compassLoader} alt="검색 중..." width="120px" height="120px" />
-                <Text color="gray.600" fontSize="md" fontWeight="500">
-                  기술 스택을 검색하고 있습니다...
-                </Text>
-              </VStack>
-            </Center>
+            <Loader fullscreen={false} height="300px" text="기술 스택을 검색하고 있습니다..." />
           ) : searchResults.length > 0 ? (
-            <VStack spacing={6} align="stretch" m={4}>
+            <VStack spacing={6} align="stretch" m={5}>
               {/* 결과 제목 */}
               <VStack spacing={2} align="center">
-                <Heading size="3xl" fontWeight="700" color="gray.800">
+                <Heading size="3xl" fontWeight="700" color="font.darkNavy" mt={4}>
                   추천하는 기술 스택
                 </Heading>
                 <Text color="gray.600" fontSize="md" textAlign="center">
@@ -336,7 +284,7 @@ export default function TechStackSearch() {
               {/* 안내 메시지 */}
               <VStack spacing={2} align="center" py={4}>
                 <HStack spacing={1} align="center">
-                  <Text fontSize="sm" color="gray.500" textAlign="start">
+                  <Text fontSize="sm" color="gray.500" textAlign="start" mb={-1}>
                     ⓘ 학습하고 싶은 기술 스택을 선택하고
                   </Text>
                 </HStack>
