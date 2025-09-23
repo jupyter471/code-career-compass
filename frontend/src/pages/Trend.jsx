@@ -1,5 +1,5 @@
 // src/components/Trend.jsx
-import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import {
   Box,
   Button,
@@ -9,44 +9,73 @@ import {
   VisuallyHidden,
   Heading,
   VStack,
-} from "@chakra-ui/react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Link as RouterLink } from "react-router-dom";
-import boardBg from "../assets/background.png";
-import api from "../api/axios"; // 👈 axios 인스턴스 import
+} from '@chakra-ui/react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Link as RouterLink } from 'react-router-dom';
+import boardBg from '../assets/background.png';
+import api from '../api/axios'; // 👈 axios 인스턴스 import
 
 /* ── Quadtree (충돌 후보만 검사) ────────────────────────────── */
 // Quadtree 클래스는 변경되지 않았으므로 그대로 유지합니다.
 class Quadtree {
   constructor(bound, cap = 6, depth = 0, maxDepth = 10) {
-    this.bound = bound; this.cap = cap; this.depth = depth; this.maxDepth = maxDepth;
-    this.items = []; this.divided = false;
+    this.bound = bound;
+    this.cap = cap;
+    this.depth = depth;
+    this.maxDepth = maxDepth;
+    this.items = [];
+    this.divided = false;
   }
   _subdivide() {
-    const { x, y, w, h } = this.bound, hw = w/2, hh = h/2;
-    this.nw = new Quadtree({ x, y, w: hw, h: hh }, this.cap, this.depth+1, this.maxDepth);
-    this.ne = new Quadtree({ x: x+hw, y, w: hw, h: hh }, this.cap, this.depth+1, this.maxDepth);
-    this.sw = new Quadtree({ x, y: y+hh, w: hw, h: hh }, this.cap, this.depth+1, this.maxDepth);
-    this.se = new Quadtree({ x: x+hw, y: y+hh, w: hw, h: hh }, this.cap, this.depth+1, this.maxDepth);
+    const { x, y, w, h } = this.bound,
+      hw = w / 2,
+      hh = h / 2;
+    this.nw = new Quadtree({ x, y, w: hw, h: hh }, this.cap, this.depth + 1, this.maxDepth);
+    this.ne = new Quadtree({ x: x + hw, y, w: hw, h: hh }, this.cap, this.depth + 1, this.maxDepth);
+    this.sw = new Quadtree({ x, y: y + hh, w: hw, h: hh }, this.cap, this.depth + 1, this.maxDepth);
+    this.se = new Quadtree(
+      { x: x + hw, y: y + hh, w: hw, h: hh },
+      this.cap,
+      this.depth + 1,
+      this.maxDepth,
+    );
     this.divided = true;
   }
-  _overlap(a,b){return !(a.x+a.w<=b.x||a.x>=b.x+b.w||a.y+a.h<=b.y||a.y>=b.y+b.h);}
-  insert(rect){
-    const b=this.bound;
-    if (rect.x+rect.w<b.x||rect.x>b.x+b.w||rect.y+rect.h<b.y||rect.y>b.y+b.h) return false;
-    if (this.items.length<this.cap || this.depth>=this.maxDepth){this.items.push(rect);return true;}
-    if(!this.divided) this._subdivide();
-    return this.nw.insert(rect)||this.ne.insert(rect)||this.sw.insert(rect)||this.se.insert(rect);
+  _overlap(a, b) {
+    return !(a.x + a.w <= b.x || a.x >= b.x + b.w || a.y + a.h <= b.y || a.y >= b.y + b.h);
   }
-  query(range, out=[]){
-    const b=this.bound;
-    if (range.x+range.w<b.x||range.x>b.x+b.w||range.y+range.h<b.y||range.y>b.y+b.h) return out;
-    for(const it of this.items) if(this._overlap(range,it)) out.push(it);
-    if(this.divided){this.nw.query(range,out);this.ne.query(range,out);this.sw.query(range,out);this.se.query(range,out);}
+  insert(rect) {
+    const b = this.bound;
+    if (rect.x + rect.w < b.x || rect.x > b.x + b.w || rect.y + rect.h < b.y || rect.y > b.y + b.h)
+      return false;
+    if (this.items.length < this.cap || this.depth >= this.maxDepth) {
+      this.items.push(rect);
+      return true;
+    }
+    if (!this.divided) this._subdivide();
+    return (
+      this.nw.insert(rect) || this.ne.insert(rect) || this.sw.insert(rect) || this.se.insert(rect)
+    );
+  }
+  query(range, out = []) {
+    const b = this.bound;
+    if (
+      range.x + range.w < b.x ||
+      range.x > b.x + b.w ||
+      range.y + range.h < b.y ||
+      range.y > b.y + b.h
+    )
+      return out;
+    for (const it of this.items) if (this._overlap(range, it)) out.push(it);
+    if (this.divided) {
+      this.nw.query(range, out);
+      this.ne.query(range, out);
+      this.sw.query(range, out);
+      this.se.query(range, out);
+    }
     return out;
   }
 }
-
 
 /* ---------- 단어 컴포넌트: 처음 한 번만 등장 애니메이션 ---------- */
 // Word 컴포넌트는 변경되지 않았으므로 그대로 유지합니다.
@@ -62,7 +91,7 @@ const Word = React.memo(function Word({ node, index, onEnter, onLeave }) {
   return (
     <MotionBox
       position="absolute"
-      style={{ left: node._layout.x, top: node._layout.y, whiteSpace: "nowrap" }}
+      style={{ left: node._layout.x, top: node._layout.y, whiteSpace: 'nowrap' }}
       initial={initial}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay: index * 0.02 }}
@@ -86,7 +115,6 @@ const Word = React.memo(function Word({ node, index, onEnter, onLeave }) {
   );
 });
 
-
 /* ── WordCloud: 상대 크기 + 전역 스케일 이진탐색(모두 들어오게) ── */
 // WordCloud 컴포넌트는 props로 데이터를 받으므로 변경할 필요가 없습니다.
 function WordCloud({
@@ -98,8 +126,8 @@ function WordCloud({
   fontFamily = "'Pretendard Variable','Noto Sans KR',system-ui,sans-serif",
 }) {
   const canvasRef = useRef(null);
-  if (!canvasRef.current) canvasRef.current = document.createElement("canvas");
-  const ctx = canvasRef.current.getContext("2d");
+  if (!canvasRef.current) canvasRef.current = document.createElement('canvas');
+  const ctx = canvasRef.current.getContext('2d');
 
   // ---- Tooltip state ----
   const [hoveredItem, setHoveredItem] = useState(null);
@@ -109,8 +137,9 @@ function WordCloud({
   const relSized = useMemo(() => {
     if (!items.length) return [];
     // API 응답 데이터 형식에 맞게 'totalPost'를 참조하도록 유지합니다.
-    const vals = items.map(d => Math.max(1, d.totalPost || 1));
-    const vmin = Math.min(...vals), vmax = Math.max(...vals);
+    const vals = items.map((d) => Math.max(1, d.totalPost || 1));
+    const vmin = Math.min(...vals),
+      vmax = Math.max(...vals);
     const gamma = 1.2;
     return items
       .map((d, i) => {
@@ -127,8 +156,10 @@ function WordCloud({
     ctx.font = `800 ${fs}px ${fontFamily}`;
     const m = ctx.measureText(text);
     const w = Math.ceil(m.width);
-    const asc = typeof m.actualBoundingBoxAscent === "number" ? m.actualBoundingBoxAscent : fs * 0.85;
-    const des = typeof m.actualBoundingBoxDescent === "number" ? m.actualBoundingBoxDescent : fs * 0.25;
+    const asc =
+      typeof m.actualBoundingBoxAscent === 'number' ? m.actualBoundingBoxAscent : fs * 0.85;
+    const des =
+      typeof m.actualBoundingBoxDescent === 'number' ? m.actualBoundingBoxDescent : fs * 0.25;
     const h = Math.ceil(Math.max(asc + des, fs * 1.2));
     return { w, h };
   };
@@ -137,29 +168,69 @@ function WordCloud({
   const layout = useMemo(() => {
     if (!width || !height || !relSized.length) return [];
 
-    class QT { // (간단 버전)
-      constructor(b, cap = 6, d = 0, md = 10) { this.b=b; this.c=cap; this.d=d; this.md=md; this.i=[]; this.dv=false; }
-      _sv(){const {x,y,w,h}=this.b,hw=w/2,hh=h/2;this.nw=new QT({x,y,w:hw,h:hh},this.c,this.d+1,this.md);
-        this.ne=new QT({x:x+hw,y,w:hw,h:hh},this.c,this.d+1,this.md);
-        this.sw=new QT({x,y:y+hh,w:hw,h:hh},this.c,this.d+1,this.md);
-        this.se=new QT({x:x+hw,y:y+hh,w:hw,h:hh},this.c,this.d+1,this.md);this.dv=true;}
-      _ov(a,b){return !(a.x+a.w<=b.x||a.x>=b.x+b.w||a.y+a.h<=b.y||a.y>=b.y+b.h);}
-      _cn(b,r){return !(r.x+r.w<b.x||r.x>b.x+b.w||r.y+r.h<b.y||r.y>b.y+b.h);}
-      insert(r){if(!this._cn(this.b,r))return false;if(this.i.length<this.c||this.d>=this.md){this.i.push(r);return true;}
-        if(!this.dv)this._sv();return this.nw.insert(r)||this.ne.insert(r)||this.sw.insert(r)||this.se.insert(r);}
-      query(r,f=[]){if(!this._cn(this.b,r))return f;for(const it of this.i)if(this._ov(r,it))f.push(it);
-        if(this.dv){this.nw.query(r,f);this.ne.query(r,f);this.sw.query(r,f);this.se.query(r,f);}return f;}
+    class QT {
+      // (간단 버전)
+      constructor(b, cap = 6, d = 0, md = 10) {
+        this.b = b;
+        this.c = cap;
+        this.d = d;
+        this.md = md;
+        this.i = [];
+        this.dv = false;
+      }
+      _sv() {
+        const { x, y, w, h } = this.b,
+          hw = w / 2,
+          hh = h / 2;
+        this.nw = new QT({ x, y, w: hw, h: hh }, this.c, this.d + 1, this.md);
+        this.ne = new QT({ x: x + hw, y, w: hw, h: hh }, this.c, this.d + 1, this.md);
+        this.sw = new QT({ x, y: y + hh, w: hw, h: hh }, this.c, this.d + 1, this.md);
+        this.se = new QT({ x: x + hw, y: y + hh, w: hw, h: hh }, this.c, this.d + 1, this.md);
+        this.dv = true;
+      }
+      _ov(a, b) {
+        return !(a.x + a.w <= b.x || a.x >= b.x + b.w || a.y + a.h <= b.y || a.y >= b.y + b.h);
+      }
+      _cn(b, r) {
+        return !(r.x + r.w < b.x || r.x > b.x + b.w || r.y + r.h < b.y || r.y > b.y + b.h);
+      }
+      insert(r) {
+        if (!this._cn(this.b, r)) return false;
+        if (this.i.length < this.c || this.d >= this.md) {
+          this.i.push(r);
+          return true;
+        }
+        if (!this.dv) this._sv();
+        return this.nw.insert(r) || this.ne.insert(r) || this.sw.insert(r) || this.se.insert(r);
+      }
+      query(r, f = []) {
+        if (!this._cn(this.b, r)) return f;
+        for (const it of this.i) if (this._ov(r, it)) f.push(it);
+        if (this.dv) {
+          this.nw.query(r, f);
+          this.ne.query(r, f);
+          this.sw.query(r, f);
+          this.se.query(r, f);
+        }
+        return f;
+      }
     }
 
-    const PAD = 0.12, RING = 0.03, SLOT_BASE = 36;
-    const cx = width / 2, cy = height / 2;
+    const PAD = 0.12,
+      RING = 0.03,
+      SLOT_BASE = 36;
+    const cx = width / 2,
+      cy = height / 2;
 
     const placeAllWithScale = (g) => {
       const qt = new QT({ x: 0, y: 0, w: width, h: height }, 6, 0, 9);
       const out = new Array(relSized.length);
       const noOverlap = (box) => {
         const near = qt.query({ x: box.x - 6, y: box.y - 6, w: box.w + 12, h: box.h + 12 });
-        return near.every(b => !(b.x + b.w > box.x && b.x < box.x + box.w && b.y + b.h > box.y && b.y < box.y + box.h));
+        return near.every(
+          (b) =>
+            !(b.x + b.w > box.x && b.x < box.x + box.w && b.y + b.h > box.y && b.y < box.y + box.h),
+        );
       };
 
       const ringStep = Math.max(16, Math.round(Math.min(width, height) * RING));
@@ -195,47 +266,62 @@ function WordCloud({
       return out;
     };
 
-    let lo = 0.3, hi = 1.6, best = null;
+    let lo = 0.3,
+      hi = 1.6,
+      best = null;
     for (let k = 0; k < 18; k++) {
       const mid = (lo + hi) / 2;
       const attempt = placeAllWithScale(mid);
-      if (attempt) { best = attempt; lo = mid; } else { hi = mid; }
+      if (attempt) {
+        best = attempt;
+        lo = mid;
+      } else {
+        hi = mid;
+      }
     }
     const placed = best ?? placeAllWithScale(lo) ?? [];
 
     return relSized.map((d, i) => ({
       ...d,
-      _layout: placed[i] ? { x: placed[i].x, y: placed[i].y, w: placed[i].w, h: placed[i].h, fontSize: placed[i].fs } : null,
+      _layout: placed[i]
+        ? { x: placed[i].x, y: placed[i].y, w: placed[i].w, h: placed[i].h, fontSize: placed[i].fs }
+        : null,
     }));
   }, [relSized, width, height, minFont, maxFont]);
-  
+
   /* ---------- 툴팁/리더라인 위치 계산: 보드 내부로 플립 + 클램프 ---------- */
   const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
   const computeTooltip = useCallback(
     (node) => {
-    if (!node || !node._layout) return null;
-    const W = 260, H = 90, GAP = 12, MARGIN = 8;
-    const { x, y, w, h } = node._layout;
-    const cxw = x + w / 2;
+      if (!node || !node._layout) return null;
+      const W = 260,
+        H = 90,
+        GAP = 12,
+        MARGIN = 8;
+      const { x, y, w, h } = node._layout;
+      const cxw = x + w / 2;
 
-    const enoughBottom = y + h + GAP + H <= height - MARGIN;
-    let topY = enoughBottom ? y + h + GAP : y - GAP - H;
-    const leftX = clamp(cxw - W / 2, MARGIN, width - W - MARGIN);
+      const enoughBottom = y + h + GAP + H <= height - MARGIN;
+      let topY = enoughBottom ? y + h + GAP : y - GAP - H;
+      const leftX = clamp(cxw - W / 2, MARGIN, width - W - MARGIN);
 
-    const fromX = cxw;
-    const fromY = enoughBottom ? y + h : y;
-    const toX = clamp(cxw, leftX + 10, leftX + W - 10);
-    const toY = enoughBottom ? topY : topY + H;
+      const fromX = cxw;
+      const fromY = enoughBottom ? y + h : y;
+      const toX = clamp(cxw, leftX + 10, leftX + W - 10);
+      const toY = enoughBottom ? topY : topY + H;
 
-    return { x: leftX, y: topY, w: W, h: H, fromX, fromY, toX, toY };
-  },
+      return { x: leftX, y: topY, w: W, h: H, fromX, fromY, toX, toY };
+    },
     [width, height],
   );
 
-  const handleEnter = useCallback((node) => {
-    setHoveredItem(node);
-    setTooltip(computeTooltip(node));
-  }, [computeTooltip]);
+  const handleEnter = useCallback(
+    (node) => {
+      setHoveredItem(node);
+      setTooltip(computeTooltip(node));
+    },
+    [computeTooltip],
+  );
 
   const handleLeave = useCallback(() => {
     setHoveredItem(null);
@@ -244,9 +330,11 @@ function WordCloud({
 
   return (
     <Box position="relative" w={width} h={height} overflow="hidden">
-      {layout.filter(d => d._layout).map((d, i) => (
-        <Word key={d.name} node={d} index={i} onEnter={handleEnter} onLeave={handleLeave} />
-      ))}
+      {layout
+        .filter((d) => d._layout)
+        .map((d, i) => (
+          <Word key={d.name} node={d} index={i} onEnter={handleEnter} onLeave={handleLeave} />
+        ))}
 
       {/* 리더라인 & 툴팁 */}
       <AnimatePresence>
@@ -268,13 +356,13 @@ function WordCloud({
             </Box>
             <motion.div
               style={{
-                position: "absolute",
+                position: 'absolute',
                 top: tooltip.y,
                 left: tooltip.x,
                 width: tooltip.w,
                 height: tooltip.h,
                 zIndex: 11,
-                pointerEvents: "none",
+                pointerEvents: 'none',
               }}
               initial={{ opacity: 0, scale: 0.96, y: -4 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -306,7 +394,7 @@ function WordCloud({
 const MotionBox2 = motion(Box);
 function YearTabs({ value, onChange }) {
   // 👈 API 스펙에 맞게 2020년부터 2025년까지의 연도를 포함하도록 수정
-  const years = [2020, 2021, 2022, 2023, 2024, 2025, "ALL"];
+  const years = [2020, 2021, 2022, 2023, 2024, 2025, 'ALL'];
   return (
     <Box
       position="absolute"
@@ -340,15 +428,21 @@ function YearTabs({ value, onChange }) {
               h={{ base: 8, md: 10 }}
               borderRadius="14px"
               color="font.offWhite"
-              _hover={{ color: "font.offWhite" }}
+              _hover={{ color: 'font.offWhite' }}
               bg="transparent"
               position="relative"
               zIndex={1}
             >
-              {y === "ALL"
-                ? <Text fontSize={{ base: "sm", md: "md" }} fontWeight={800}>ALL</Text>
-                : <Text fontSize={{ base: "md", md: "lg" }} fontWeight={700}>{y}</Text>}
-              <VisuallyHidden>{active ? "선택됨" : ""}</VisuallyHidden>
+              {y === 'ALL' ? (
+                <Text fontSize={{ base: 'sm', md: 'md' }} fontWeight={800}>
+                  ALL
+                </Text>
+              ) : (
+                <Text fontSize={{ base: 'md', md: 'lg' }} fontWeight={700}>
+                  {y}
+                </Text>
+              )}
+              <VisuallyHidden>{active ? '선택됨' : ''}</VisuallyHidden>
             </Button>
           </Box>
         );
@@ -359,7 +453,7 @@ function YearTabs({ value, onChange }) {
 
 /* ── Main (Trend) ───────────────────────────────────────────── */
 export default function Trend() {
-  const [tab, setTab] = useState("ALL");
+  const [tab, setTab] = useState('ALL');
   const [trendData, setTrendData] = useState([]); // 👈 API 데이터를 저장할 state
   const [isLoading, setIsLoading] = useState(true); // 👈 로딩 상태를 관리할 state
 
@@ -387,13 +481,13 @@ export default function Trend() {
       setIsLoading(true);
       try {
         const params = {
-          type: tab === "ALL" ? "all" : "select",
+          type: tab === 'ALL' ? 'all' : 'select',
         };
-        if (tab !== "ALL") {
+        if (tab !== 'ALL') {
           params.year = tab;
         }
 
-        const response = await api.get("/boards", { params });
+        const response = await api.get('/boards', { params });
 
         // API 응답 데이터가 { trends: [...] } 형태일 수 있으므로 trends 키를 우선적으로 확인합니다.
         // 그렇지 않으면 응답 데이터 자체를 사용합니다.
@@ -401,9 +495,8 @@ export default function Trend() {
 
         // 데이터 형식이 배열인지 확인하고, 아니라면 빈 배열로 설정하여 에러를 방지합니다.
         setTrendData(Array.isArray(data) ? data : []);
-
       } catch (error) {
-        console.error("Failed to fetch trend data:", error);
+        console.error('Failed to fetch trend data:', error);
         setTrendData([]); // 에러 발생 시 데이터를 비웁니다.
       } finally {
         setIsLoading(false);
@@ -437,7 +530,7 @@ export default function Trend() {
         ref={boardRef}
         position="relative"
         w="100%"
-        h={{ base: "420px", md: "520px", lg: "560px" }}
+        h={{ base: '420px', md: '520px', lg: '560px' }}
         borderRadius="24px"
         overflow="hidden"
         boxShadow="xl"
@@ -453,13 +546,13 @@ export default function Trend() {
 
         <Box
           position="absolute"
-          top={{ base: "70px", md: "80px" }}
+          top={{ base: '70px', md: '80px' }}
           left="0"
           right="0"
           zIndex={2}
           textAlign="center"
           color="whiteAlpha.700"
-          fontSize={{ base: "lg", md: "lg" }}
+          fontSize={{ base: 'lg', md: 'lg' }}
           fontWeight="bold"
         >
           관심있는 키워드에 마우스를 올려보세요
@@ -476,8 +569,15 @@ export default function Trend() {
           >
             <Spinner color="font.offWhite" size="xl" />
           </Box>
-        ) : (
-          !!rect.w && !!rect.h && trendData.length > 0 ? (
+        ) : !!rect.w && !!rect.h && trendData.length > 0 ? (
+          <Box
+            position="absolute"
+            inset={0}
+            display="flex"
+            alignItems="flex-end"
+            justifyContent="center"
+            pb={36}
+          >
             <WordCloud
               items={trendData}
               width={Math.max(0, rect.w - cloudPadding * 2)}
@@ -485,18 +585,18 @@ export default function Trend() {
               minFont={minFont}
               maxFont={maxFont}
             />
-          ) : (
-             // 데이터가 없는 경우를 대비한 UI (로딩이 끝났지만 데이터가 없을 때)
-            <Box
-              position="absolute"
-              inset={0}
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
-            >
-              <Text color="whiteAlpha.700">데이터를 불러오지 못했습니다.</Text>
-            </Box>
-          )
+          </Box>
+        ) : (
+          // 데이터가 없는 경우를 대비한 UI (로딩이 끝났지만 데이터가 없을 때)
+          <Box
+            position="absolute"
+            inset={0}
+            display="flex"
+            alignItems="center"
+            justifyContent="center"
+          >
+            <Text color="whiteAlpha.700">데이터를 불러오지 못했습니다.</Text>
+          </Box>
         )}
       </Box>
 
@@ -510,14 +610,25 @@ export default function Trend() {
       <Button
         as={RouterLink}
         to="/board"
-        bg="colorPalette.primary.9"
+        bgImage={`linear-gradient(180deg, rgba(0,0,0,0.20), rgba(0,0,0,0.55)), url(${boardBg})`}
+        bgSize="cover"
+        bgPosition="center"
+        bgRepeat="no-repeat"
         color="font.offWhite"
-        px={6}
-        py={2}
+        px={7}
+        py={3}
         borderRadius="full"
         boxShadow="md"
-        _hover={{ bg: "colorPalette.primary.10" }}
-        _active={{ bg: "colorPalette.primary.11" }}
+        _hover={{
+          bgImage: `linear-gradient(180deg, rgba(0,0,0,0.10), rgba(0,0,0,0.45)), url(${boardBg})`,
+          transform: 'translateY(-2px)',
+          boxShadow: 'lg',
+        }}
+        _active={{
+          bgImage: `linear-gradient(180deg, rgba(0,0,0,0.30), rgba(0,0,0,0.65)), url(${boardBg})`,
+          transform: 'translateY(0px)',
+        }}
+        transition="all 0.2s ease-in-out"
       >
         내 기술 스택 보러가기
       </Button>
