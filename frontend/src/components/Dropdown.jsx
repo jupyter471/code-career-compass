@@ -77,7 +77,7 @@ const Dropdown = ({
       const newValue = selectedValues.filter((v) => v !== optionValue);
       onChange?.(newValue);
     } else {
-      onChange?.(null);
+      onChange?.([]);
     }
   };
 
@@ -96,14 +96,38 @@ const Dropdown = ({
     return label || placeholder;
   };
 
+  // 특별한 플레이스홀더 렌더링
+  const renderSpecialPlaceholder = (placeholderText) => {
+    if (placeholderText.includes(' *')) {
+      const [mainText, noteText] = placeholderText.split(' *');
+      return (
+        <HStack spacing={1} align="baseline">
+          <Text color="font.purpleGray" fontSize="sm">
+            {mainText}
+          </Text>
+          <Text
+            style={{
+              color: '#d1d5db',
+              fontSize: '10px',
+              opacity: 0.7,
+            }}
+          >
+            *{noteText}
+          </Text>
+        </HStack>
+      );
+    }
+    return (
+      <Text color="font.purpleGray" fontSize="sm">
+        {placeholderText}
+      </Text>
+    );
+  };
+
   // 선택된 항목 렌더링
   const renderSelectedItems = () => {
     if (selectedOptions.length === 0) {
-      return (
-        <Text color="font.purpleGray" fontSize="sm">
-          {placeholder}
-        </Text>
-      );
+      return renderSpecialPlaceholder(placeholder);
     }
 
     if (multiple) {
@@ -139,9 +163,22 @@ const Dropdown = ({
       );
     } else {
       return (
-        <Text fontSize="sm" color="font.darkNavy">
-          {selectedOptions[0]?.label}
-        </Text>
+        <HStack spacing={2} align="center">
+          <Text fontSize="xs" color="font.darkNavy">
+            {selectedOptions[0]?.label}
+          </Text>
+          <IconButton
+            size="xs"
+            variant="ghost"
+            onClick={(e) => {
+              e.stopPropagation();
+              removeOption(selectedOptions[0]?.value);
+            }}
+            aria-label="제거"
+          >
+            ×
+          </IconButton>
+        </HStack>
       );
     }
   };

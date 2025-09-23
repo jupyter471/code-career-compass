@@ -5,16 +5,14 @@ import Card from '../components/Card';
 import Button from '../components/Button';
 import Dropdown from '../components/Dropdown';
 import HierarchicalDropdown from '../components/HierarchicalDropdown';
-import SearchInput from '../components/SearchInput';
 import TechChip from '../components/TechChip';
 import Loader from '../components/Loader';
-import api from '../api/axios'; // 👈 axios 인스턴스 import
+import api from '../api/axios';
 
 export default function TechStackSearch() {
   const navigate = useNavigate();
   const [selectedIndustry, setSelectedIndustry] = useState([]);
   const [selectedJob, setSelectedJob] = useState([]);
-  const [searchKeyword, setSearchKeyword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [searchResults, setSearchResults] = useState([]);
   const [selectedTechStacks, setSelectedTechStacks] = useState([]);
@@ -92,7 +90,7 @@ export default function TechStackSearch() {
     }
   }, [searchResults, isLoading]);
 
-  // 👈 API 연동을 적용한 검색 핸들러
+  // API 연동을 적용한 검색 핸들러
   const handleSearch = async () => {
     // 최소한 하나의 필터는 선택해야 검색 가능
     if (selectedIndustry.length === 0 && selectedJob.length === 0) {
@@ -105,35 +103,31 @@ export default function TechStackSearch() {
     setSelectedTechStacks([]);
 
     // API 요청을 위한 파라미터 생성
-    // 여러 값을 콤마(,)로 구분하여 전달
     const params = {};
 
-    // 1. 유효한 'value'를 가진 객체만 필터링한 후, join 합니다.
-    const industryCodes = selectedIndustry.join(',');
-    if (industryCodes) {
-      params['industry-code'] = industryCodes;
+    // 산업/업종 코드 (하나만 선택 가능)
+    if (selectedIndustry.length > 0) {
+      params['industry-code'] = selectedIndustry[0]; // 첫 번째 선택된 값만 사용
     }
 
-    // selectedJob은 ['web-development']와 같은 value 배열입니다.
-    // 이 value를 사용해 jobOptions에서 전체 객체를 찾고, label을 추출해야 합니다.
-    const jobLabels = selectedJob
-      .map((selectedValue) => {
-        // jobOptions 배열에서 현재 선택된 value와 일치하는 객체를 찾습니다.
-        const jobObject = jobOptions.find((opt) => opt.value === selectedValue);
-        // 객체를 찾았고, 그것이 카테고리가 아닐 경우에만 label을 반환합니다.
-        return jobObject && !jobObject.isCategory ? jobObject.label : null;
-      })
-      .filter((label) => label !== null) // null 값(카테고리 등)은 배열에서 제거합니다.
-      .join(',');
+    // 직무 라벨
+    if (selectedJob.length > 0) {
+      const jobLabels = selectedJob
+        .map((selectedValue) => {
+          const jobObject = jobOptions.find((opt) => opt.value === selectedValue);
+          return jobObject && !jobObject.isCategory ? jobObject.label : null;
+        })
+        .filter((label) => label !== null)
+        .join(',');
 
-    if (jobLabels) {
-      params['job'] = jobLabels;
+      if (jobLabels) {
+        params['job'] = jobLabels;
+      }
     }
 
     // 두 파라미터가 모두 생성되지 않았다면 API를 호출하지 않습니다.
     if (Object.keys(params).length === 0) {
       setIsLoading(false);
-      // 선택은 했으나 유효한 값이 없는 경우이므로, 사용자에게 알릴 수 있습니다.
       alert('유효한 산업/업종 또는 직무가 선택되지 않았습니다.');
       return;
     }
@@ -151,9 +145,8 @@ export default function TechStackSearch() {
       setSearchResults(tagNames);
     } catch (error) {
       console.error('Failed to fetch tech stacks:', error);
-      // 에러 발생 시 사용자에게 알림 (예: toast 메시지)
       alert('기술 스택을 불러오는 데 실패했습니다.');
-      setSearchResults([]); // 에러 발생 시 결과 배열 비우기
+      setSearchResults([]);
     } finally {
       setIsLoading(false);
     }
@@ -162,7 +155,6 @@ export default function TechStackSearch() {
   const handleReset = () => {
     setSelectedIndustry([]);
     setSelectedJob([]);
-    setSearchKeyword('');
     setSearchResults([]);
     setSelectedTechStacks([]);
   };
@@ -216,12 +208,6 @@ export default function TechStackSearch() {
     }
   };
 
-  // SearchInput에서 Enter 키를 눌렀을 때도 검색이 실행되도록 수정
-  // const handleSearchSubmit = (keyword) => {
-  //   setSearchKeyword(keyword);
-  //   handleSearch(); // 키워드 설정 후 바로 handleSearch 호출
-  // };
-
   return (
     <Box p={8} maxW="1200px" mx="auto" minH="100vh" color="font.darkNavy">
       <VStack spacing={8} align="stretch">
@@ -242,7 +228,7 @@ export default function TechStackSearch() {
                   value={selectedIndustry}
                   onChange={setSelectedIndustry}
                   placeholder="산업/업종을 선택하세요"
-                  multiple={true}
+                  multiple={false}
                 />
               </VStack>
               <VStack spacing={2} align="stretch">
@@ -255,32 +241,19 @@ export default function TechStackSearch() {
                 />
               </VStack>
             </VStack>
-            <VStack spacing={4} align="stretch" m={3}>
-              <Text textAlign="start" fontWeight="600" color="gray.700">
-                상세 검색
-              </Text>
-              <HStack spacing={3}>
-                <SearchInput
-                  value={searchKeyword}
-                  onChange={(e) => setSearchKeyword(e.target.value)} // 👈 직접 핸들러 연결
-                  onSubmit={handleSearch} // 👈 Enter 키 입력 시 handleSearch 호출
-                  onClear={() => setSearchKeyword('')} // 👈 초기화 로직 수정
-                  placeholder="기업명, 관심 기술 등을 입력하세요"
-                  borderColor="gray.300"
-                />
-                <Button variant="outline" onClick={handleReset} title="필터 초기화">
-                  필터 초기화
-                </Button>
-                <Button
-                  variant="solid"
-                  bg="colorPalette.primary.9"
-                  color="font.offWhite"
-                  onClick={handleSearch}
-                >
-                  검색
-                </Button>
-              </HStack>
-            </VStack>
+            <HStack mt={3} spacing={3} justify="flex-end">
+              <Button variant="outline" onClick={handleReset} title="필터 초기화">
+                필터 초기화
+              </Button>
+              <Button
+                variant="solid"
+                bg="colorPalette.primary.9"
+                color="font.offWhite"
+                onClick={handleSearch}
+              >
+                검색
+              </Button>
+            </HStack>
           </VStack>
         </Card>
 
