@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Box, VStack, HStack, Text, Heading, SimpleGrid, Button } from '@chakra-ui/react';
+import { Box, VStack, HStack, Text, Heading, SimpleGrid, Button, Code } from '@chakra-ui/react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Card from '../components/Card';
 import axios from '../api/axios';
@@ -12,11 +12,171 @@ import {
   Title,
   Tooltip,
   Legend,
+  Filler,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
 
 // Chart.js 등록
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler,
+);
+
+// HTML 파싱 함수들
+const parseStackOverflowHTML = (htmlString) => {
+  if (!htmlString) return [];
+
+  // 먼저 <pre> 태그를 보호하고 처리
+  let processedText = htmlString;
+  const preBlocks = [];
+  let preIndex = 0;
+
+  // <pre> 태그 내용을 임시로 저장
+  processedText = processedText.replace(/<pre[^>]*>([\s\S]*?)<\/pre>/g, (match, content) => {
+    preBlocks.push(content);
+    return `__PRE_BLOCK_${preIndex++}__`;
+  });
+
+  // 일반 텍스트 영역에서 HTML 태그 처리
+  processedText = processedText
+    .replace(/<p[^>]*>/g, '\n') // <p> 태그를 줄바꿈으로
+    .replace(/<\/p>/g, '')
+    .replace(/<br\s*\/?>/g, '\n')
+    .replace(/<code[^>]*>/g, '`') // <code> 태그를 백틱으로
+    .replace(/<\/code>/g, '`')
+    .replace(/<[^>]*>/g, '') // 나머지 HTML 태그 제거
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+
+  // 저장된 <pre> 블록을 복원하고 코드 블록으로 변환
+  preBlocks.forEach((block, index) => {
+    const cleanBlock = block
+      .replace(/<[^>]*>/g, '') // <pre> 내부의 HTML 태그 제거
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .trim();
+
+    processedText = processedText.replace(
+      `__PRE_BLOCK_${index}__`,
+      '\n```\n' + cleanBlock + '\n```\n',
+    );
+  });
+
+  return processedText.trim().split('\n');
+};
+
+const renderFormattedText = (lines) => {
+  const elements = [];
+  let inCodeBlock = false;
+  let codeLines = [];
+  let key = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    if (line.startsWith('```')) {
+      if (inCodeBlock) {
+        // 코드 블록 끝 - 수집된 코드 라인들을 렌더링
+        elements.push(
+          <Box
+            key={key++}
+            bg="gray.100"
+            border="1px solid"
+            borderColor="gray.200"
+            borderRadius="md"
+            p={4}
+            fontFamily="mono"
+            fontSize="sm"
+            overflowX="auto"
+            w="100%"
+            my={2}
+          >
+            <Text
+              as="pre"
+              whiteSpace="pre-wrap"
+              color="gray.900"
+              fontWeight="500"
+              textAlign="start"
+              fontFamily="mono"
+              fontSize="sm"
+              overflowX="auto"
+            >
+              {codeLines.join('\n')}
+            </Text>
+          </Box>,
+        );
+        inCodeBlock = false;
+        codeLines = [];
+      } else {
+        // 코드 블록 시작
+        inCodeBlock = true;
+        codeLines = [];
+      }
+    } else if (inCodeBlock) {
+      // 코드 블록 내부
+      codeLines.push(line);
+    } else if (line.trim() === '') {
+      // 빈 줄
+      elements.push(<Box key={key++} h={2} />);
+    } else {
+      // 일반 텍스트 (인라인 코드 처리)
+      const parts = line.split('`');
+      const textParts = [];
+
+      for (let j = 0; j < parts.length; j++) {
+        if (j % 2 === 0) {
+          // 일반 텍스트
+          if (parts[j]) {
+            textParts.push(
+              <Text key={`${key}-${j}`} as="span" fontSize="md" color="gray.700" lineHeight="1.6">
+                {parts[j]}
+              </Text>,
+            );
+          }
+        } else {
+          // 인라인 코드
+          if (parts[j]) {
+            textParts.push(
+              <Text
+                key={`${key}-${j}`}
+                as="span"
+                bg="gray.100"
+                px={2}
+                py={1}
+                borderRadius="sm"
+                fontFamily="mono"
+                fontSize="sm"
+                color="gray.900"
+              >
+                {parts[j]}
+              </Text>,
+            );
+          }
+        }
+      }
+
+      elements.push(
+        <Text key={key++} fontSize="md" color="gray.700" lineHeight="1.6" textAlign="start">
+          {textParts}
+        </Text>,
+      );
+    }
+  }
+
+  return elements;
+};
 
 export default function TechDetail() {
   const { id } = useParams();
@@ -37,7 +197,7 @@ export default function TechDetail() {
         return;
       }
 
-      // 먼저 사용 가능한 태그 목록을 가져옴
+      // 사용자의 태그 목록 가져오기
       const tagsResponse = await axios.get('/dashboards/my');
       const tags = tagsResponse.data.tags || [];
 
@@ -67,6 +227,7 @@ export default function TechDetail() {
         return;
       }
 
+      // 기술 스택 상세 데이터 가져오기
       const response = await axios.get(`/dashboards/${matchingTag.tagId}`);
       const apiData = response.data;
 
@@ -448,20 +609,14 @@ export default function TechDetail() {
               <VStack spacing={12} align="stretch">
                 {/* 인기 게시글 */}
                 {techData.popularPost && (
-                  <Box
-                    bg="#FEFEFE"
-                    border="1px solid"
-                    borderColor="gray.200"
-                    borderRadius="md"
-                    p={4}
-                  >
+                  <Card bg="#FEFEFE" size="md">
                     <VStack spacing={5} align="stretch">
                       <Heading size="xl" fontWeight="600" color="gray.800" textAlign="start">
                         {techData.popularPost.title}
                       </Heading>
-                      <Text fontSize="lg" color="gray.600" textAlign="start" spacing={2}>
-                        {techData.popularPost.body}
-                      </Text>
+                      <VStack align="stretch" spacing={3}>
+                        {renderFormattedText(parseStackOverflowHTML(techData.popularPost.body))}
+                      </VStack>
                       <Box borderTop="1px solid" borderColor="gray.200" pt={3}>
                         <HStack justify="space-between" align="center">
                           <Text fontSize="sm" color="gray.500">
@@ -473,27 +628,21 @@ export default function TechDetail() {
                         </HStack>
                       </Box>
                     </VStack>
-                  </Box>
+                  </Card>
                 )}
 
                 {/* 채택된 답변 */}
                 {techData.popularAnswer && (
-                  <Box
-                    bg="rgba(163, 165, 193, 0.12)"
-                    border="1px solid"
-                    borderColor="gray.200"
-                    borderRadius="md"
-                    p={4}
-                  >
+                  <Card bg="rgba(97, 57, 184, 0.08)" size="md">
                     <VStack spacing={4} align="stretch">
                       <HStack spacing={2} align="center">
                         <Text fontSize="xl" fontWeight="600" color="gray.800">
                           채택된 답변
                         </Text>
                       </HStack>
-                      <Text fontSize="lg" color="gray.600" textAlign="start">
-                        {techData.popularAnswer.body}
-                      </Text>
+                      <VStack align="stretch" spacing={3}>
+                        {renderFormattedText(parseStackOverflowHTML(techData.popularAnswer.body))}
+                      </VStack>
                       <Box borderTop="1px solid" borderColor="gray.200" pt={3}>
                         <HStack justify="space-between" align="center">
                           <Text fontSize="sm" color="gray.500">
@@ -505,7 +654,7 @@ export default function TechDetail() {
                         </HStack>
                       </Box>
                     </VStack>
-                  </Box>
+                  </Card>
                 )}
               </VStack>
 
