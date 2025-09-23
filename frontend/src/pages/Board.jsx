@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import Card from '../components/Card';
 import TechStackCard from '../components/TechStackCard';
 import Loader from '../components/Loader';
+import axios from '../api/axios';
 
 export default function Board() {
   const navigate = useNavigate();
@@ -13,35 +14,75 @@ export default function Board() {
   const [techStacks, setTechStacks] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [userInfo, setUserInfo] = useState({ nickname: '사용자' }); // 사용자 정보 상태
 
-  // API 호출 시뮬레이션 (실제로는 API 호출로 대체)
+  // 사용자 정보 가져오기
+  const fetchUserInfo = async () => {
+    try {
+      // TODO: 실제 사용자 정보 API 엔드포인트로 변경 필요
+      // const response = await axios.get('/members/me');
+      // setUserInfo({ nickname: response.data.nickname });
+
+      // 임시로 localStorage에서 사용자 정보 가져오기 (로그인 시 저장했다고 가정)
+      const savedUserInfo = localStorage.getItem('userInfo');
+      if (savedUserInfo) {
+        setUserInfo(JSON.parse(savedUserInfo));
+      }
+    } catch (error) {
+      console.error('사용자 정보를 가져오는데 실패했습니다:', error);
+    }
+  };
+
+  // 실제 API 호출로 사용자의 기술 스택 목록 가져오기
   useEffect(() => {
     const fetchTechStacks = async () => {
       try {
         setIsLoading(true);
-        // TODO: 실제 API 호출로 대체
-        // const response = await api.getUserTechStacks();
-        // setTechStacks(response.data);
 
-        // 임시 데이터 (API 연동 후 제거)
-        setTimeout(() => {
-          // setTechStacks([]); // 빈 배열로 설정하여 "기술 스택 없음" 상태 테스트
-          setTechStacks([
-            // 기술 스택이 있는 경우 테스트용
-            { id: 1, name: 'JAVA', color: 'gray.800' },
-            { id: 2, name: 'Python', color: 'purple.600' },
-            { id: 3, name: 'Spring Boot', color: 'gray.800' },
-          ]);
+        // 로그인 상태 확인
+        const token = localStorage.getItem('accessToken');
+        if (!token) {
+          // 로그인하지 않은 사용자는 빈 대시보드 표시
+          setTechStacks([]);
           setIsLoading(false);
-        }, 1000);
+          return;
+        }
+
+        // 사용자 정보 가져오기
+        await fetchUserInfo();
+
+        // 사용자의 대시보드 데이터 가져오기
+        const response = await axios.get('/dashboards/my');
+        const tags = response.data.tags || [];
+
+        // API 응답을 컴포넌트에서 사용하는 형태로 변환
+        const formattedTechStacks = tags.map((tag, index) => ({
+          id: tag.tagId,
+          name: tag.tagName,
+          color: index % 2 === 0 ? 'gray.800' : 'purple.600', // 색상은 임시로 설정
+        }));
+
+        setTechStacks(formattedTechStacks);
+        setIsLoading(false);
       } catch (err) {
-        setError(err.message);
+        console.error('기술 스택을 가져오는데 실패했습니다:', err);
+
+        // 401 Unauthorized 에러인 경우 로그인하지 않은 사용자로 처리
+        if (err.response?.status === 401) {
+          console.log('인증이 만료되었습니다.');
+          localStorage.removeItem('accessToken');
+          setTechStacks([]);
+          setIsLoading(false);
+          return;
+        }
+
+        setError('기술 스택을 불러오는데 실패했습니다.');
         setIsLoading(false);
       }
     };
 
     fetchTechStacks();
-  }, []);
+  }, [navigate]);
 
   // TechStackSearch에서 전달받은 새로운 기술 스택 추가
   useEffect(() => {
@@ -66,6 +107,14 @@ export default function Board() {
   }, [location.state, navigate, location.pathname]);
 
   const handleAddTechCard = () => {
+    // 로그인 상태 확인
+    const token = localStorage.getItem('accessToken');
+    if (!token) {
+      alert('기술 스택을 추가하려면 로그인이 필요합니다.');
+      navigate('/signin');
+      return;
+    }
+
     navigate('/stacks/search'); // 기술 스택 검색 페이지로 이동
   };
 
@@ -102,20 +151,26 @@ export default function Board() {
 
   // 기술 스택이 없는 경우 (초기 상태)
   if (techStacks.length === 0) {
+    const isLoggedIn = localStorage.getItem('accessToken');
+
     return (
-      <Box p={8} maxW="1200px" mx="auto" >
+      <Box p={8} maxW="1200px" mx="auto">
         <VStack spacing={8} align="stretch">
           {/* 헤더 */}
           <Box>
             <Heading fontSize="2xl" fontWeight="700" textAlign="center" mb={4}>
-              ○○○님의 기술 대시보드
+              {isLoggedIn ? `${userInfo.nickname}님의 기술 대시보드` : '기술 대시보드'}
             </Heading>
             <VStack spacing={2} align="center" mb={-2}>
               <Text fontSize="xl" color="gray.600" fontWeight="500">
-                현재 존재하는 기술 카드가 없습니다.
+                {isLoggedIn
+                  ? '현재 존재하는 기술 카드가 없습니다.'
+                  : '기술 스택을 추가하여 나만의 대시보드를 만들어보세요.'}
               </Text>
               <Text fontSize="xl" color="gray.600" fontWeight="500">
-                '기술 카드 추가하기'를 눌러 ○○○님에게 필요한 기술 스택을 확인해보세요.
+                {isLoggedIn
+                  ? `'기술 카드 추가하기'를 눌러 ${userInfo.nickname}님에게 필요한 기술 스택을 확인해보세요.`
+                  : "'기술 카드 추가하기'를 눌러 관심 있는 기술 스택을 추가해보세요."}
               </Text>
             </VStack>
           </Box>
@@ -183,17 +238,21 @@ export default function Board() {
   }
 
   // 기술 스택이 있는 경우
+  const isLoggedIn = localStorage.getItem('accessToken');
+
   return (
     <Box p={8} maxW="1200px" mx="auto">
       <VStack spacing={3} align="stretch">
         {/* 헤더 */}
         <Box>
           <Heading size="2xl" fontWeight="700" textAlign="center" mb={4}>
-            ○○○님의 기술 대시보드
+            {isLoggedIn ? `${userInfo.nickname}님의 기술 대시보드` : '기술 대시보드'}
           </Heading>
           <VStack spacing={3} align="center">
             <Text fontSize="xl" color="gray.600" fontWeight="500" mb={-2}>
-              ○○○님이 학습하고 싶다고 선택한 기술 스택이에요
+              {isLoggedIn
+                ? `${userInfo.nickname}님이 학습하고 싶다고 선택한 기술 스택이에요`
+                : '선택한 기술 스택들이에요'}
             </Text>
             <Text fontSize="xl" color="gray.600" fontWeight="500">
               카드를 클릭해서 기술 관련 콘텐츠를 확인해보세요

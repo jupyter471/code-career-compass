@@ -1,312 +1,383 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Box,
-  VStack,
-  HStack,
-  Text,
-  Heading,
-  Badge,
-  IconButton,
-  SimpleGrid,
-  Button,
-} from '@chakra-ui/react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Box, VStack, HStack, Text, Heading, SimpleGrid, Button } from '@chakra-ui/react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Card from '../components/Card';
+import axios from '../api/axios';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler,
+} from 'chart.js';
+import { Line } from 'react-chartjs-2';
+import SelectToTranslate from '../components/SelectToTranslate'; // 번역 컴포넌트 import
+
+// Chart.js 등록
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler,
+);
+
+// HTML 파싱 함수들
+const parseStackOverflowHTML = (htmlString) => {
+  if (!htmlString) return [];
+  let processedText = htmlString;
+  const preBlocks = [];
+  let preIndex = 0;
+  processedText = processedText.replace(/<pre[^>]*>([\s\S]*?)<\/pre>/g, (match, content) => {
+    preBlocks.push(content);
+    return `__PRE_BLOCK_${preIndex++}__`;
+  });
+  processedText = processedText
+    .replace(/<p[^>]*>/g, '\n')
+    .replace(/<\/p>/g, '')
+    .replace(/<br\s*\/?>/g, '\n')
+    .replace(/<code[^>]*>/g, '`')
+    .replace(/<\/code>/g, '`')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+  preBlocks.forEach((block, index) => {
+    const cleanBlock = block
+      .replace(/<[^>]*>/g, '')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .trim();
+    processedText = processedText.replace(
+      `__PRE_BLOCK_${index}__`,
+      '\n```\n' + cleanBlock + '\n```\n',
+    );
+  });
+  return processedText.trim().split('\n');
+};
+
+const renderFormattedText = (lines) => {
+  const elements = [];
+  let inCodeBlock = false;
+  let codeLines = [];
+  let key = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.startsWith('```')) {
+      if (inCodeBlock) {
+        elements.push(
+          <Box
+            key={key++}
+            bg="gray.100"
+            border="1px solid"
+            borderColor="gray.200"
+            borderRadius="md"
+            p={4}
+            fontFamily="mono"
+            fontSize="sm"
+            overflowX="auto"
+            w="100%"
+            my={2}
+          >
+            <Text
+              as="pre"
+              whiteSpace="pre-wrap"
+              color="gray.900"
+              fontWeight="500"
+              textAlign="start"
+              fontFamily="mono"
+              fontSize="sm"
+              overflowX="auto"
+            >
+              {codeLines.join('\n')}
+            </Text>
+          </Box>,
+        );
+        inCodeBlock = false;
+        codeLines = [];
+      } else {
+        inCodeBlock = true;
+        codeLines = [];
+      }
+    } else if (inCodeBlock) {
+      codeLines.push(line);
+    } else if (line.trim() === '') {
+      elements.push(<Box key={key++} h={2} />);
+    } else {
+      const parts = line.split('`');
+      const textParts = [];
+      for (let j = 0; j < parts.length; j++) {
+        if (j % 2 === 0) {
+          // ====================== 변경된 부분 ======================
+          // 일반 텍스트를 SelectToTranslate 컴포넌트로 감싸줍니다.
+          if (parts[j]) {
+            textParts.push(<SelectToTranslate key={`${key}-${j}`}>{parts[j]}</SelectToTranslate>);
+          }
+          // =======================================================
+        } else {
+          // 인라인 코드 (번역 기능 적용 안 함)
+          if (parts[j]) {
+            textParts.push(
+              <Text
+                key={`${key}-${j}`}
+                as="span"
+                bg="gray.100"
+                px={2}
+                py={1}
+                borderRadius="sm"
+                fontFamily="mono"
+                fontSize="sm"
+                color="gray.900"
+              >
+                {parts[j]}
+              </Text>,
+            );
+          }
+        }
+      }
+      elements.push(
+        <Text key={key++} fontSize="md" color="gray.700" lineHeight="1.6" textAlign="start">
+          {textParts}
+        </Text>,
+      );
+    }
+  }
+  return elements;
+};
 
 export default function TechDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [isBookmarked, setIsBookmarked] = useState(false);
   const [techData, setTechData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // 임시 데이터 (API 연동 후 제거)
-  useEffect(() => {
-    const fetchTechData = async () => {
+  const fetchTechData = useCallback(async () => {
+    try {
       setIsLoading(true);
-      // TODO: 실제 API 호출로 대체
-      // const response = await api.getTechDetail(id);
-      // setTechData(response.data);
+      const token = localStorage.getItem('accessToken');
+      if (!token) {
+        navigate('/signin');
+        return;
+      }
+      const tagsResponse = await axios.get('/dashboards/my');
+      const tags = tagsResponse.data.tags || [];
+      const matchingTag = tags.find((tag) => tag.tagName.toLowerCase() === id.toLowerCase());
 
-      // 임시 데이터
-      setTimeout(() => {
+      if (!matchingTag) {
+        console.error('해당 태그를 찾을 수 없습니다:', id);
         setTechData({
-          id: id,
-          name: id.charAt(0).toUpperCase() + id.slice(1),
-          description: `${id.charAt(0).toUpperCase() + id.slice(1)}`,
-          interestTrend: [
-            { year: 2018, questions: 45000 },
-            { year: 2019, questions: 52000 },
-            { year: 2020, questions: 48000 },
-            { year: 2021, questions: 55000 },
-            { year: 2022, questions: 60000 },
-            { year: 2023, questions: 58000 },
-          ],
-          popularContent: {
-            title: 'How do I read / convert an InputStream into a String in Java?',
-            body: 'If you have a java.io.InputStream object, how should you process that object and produce a String? Suppose I have an InputStream that contains text data, and I want to convert it to a String, so for example I can write that to a log file. What is the easiest way to take the InputStream and convert it to a String?',
-            code: 'public String convertStreamToString(InputStream is) {\n  //???\n}',
-            upvotes: 4768,
-            comments: 67,
-            author: 'Johnny Maelstrom',
-            date: 'Nov 21. 2008',
-            acceptedAnswer: {
-              body: 'Using Apache Commons IOUtils to copy the InputStream into a StringWriter...',
-              code: [
-                'StringWriter writer = new StringWriter();\nIOUtils.copy(inputStream, writer, encoding);\nString theString = writer.toString();',
-                "// NB: does not close inputStream, you'll have to use try-with-resources for that\nString theString = IOUtils.toString(inputStream, encoding);",
-              ],
-              upvotes: 2762,
-              author: 'Harry Lime',
-              date: 'Nov 21. 2008',
-            },
-          },
-          relatedTechs: [
-            {
-              name: 'Spring Boot',
-              description: 'Java 애플리케이션 프레임워크',
-              category: 'Framework',
-            },
-            {
-              name: 'Hibernate',
-              description: '객체와 DB를 매칭해주는 ORM 프레임워크',
-              category: 'Framework',
-            },
-            { name: 'Gradle', description: '빌드 & 의존성 관리 도구', category: 'Build Tool' },
-          ],
+          id: id, name: id.charAt(0).toUpperCase() + id.slice(1), description: `${id.charAt(0).toUpperCase() + id.slice(1)}`,
+          interestTrends: [], trace: [], popularPost: null, popularAnswer: null,
         });
-        setIsLoading(false);
-      }, 1000);
-    };
+        return;
+      }
 
+      const response = await axios.get(`/dashboards/${matchingTag.tagId}`);
+      const apiData = response.data;
+
+      setTechData({
+        id: id, name: id.charAt(0).toUpperCase() + id.slice(1), description: `${id.charAt(0).toUpperCase() + id.slice(1)}`,
+        interestTrends: apiData.interestTrends || [], trace: apiData.trace || [],
+        popularPost: apiData.popularPost || null, popularAnswer: apiData.popularAnswer || null,
+      });
+    } catch (error) {
+      console.error('기술 스택 데이터를 가져오는데 실패했습니다:', error);
+      if (error.response?.status === 401) {
+        localStorage.removeItem('accessToken');
+        navigate('/signin');
+        return;
+      }
+      setTechData({
+        id: id, name: id.charAt(0).toUpperCase() + id.slice(1), description: `${id.charAt(0).toUpperCase() + id.slice(1)}`,
+        interestTrends: [], trace: [], popularPost: null, popularAnswer: null,
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [id, navigate]);
+
+  useEffect(() => {
     fetchTechData();
-  }, [id]);
+  }, [fetchTechData]);
 
-  const handleBookmark = () => {
-    setIsBookmarked(!isBookmarked);
-    // TODO: API 호출로 북마크 상태 저장
+  const prepareChartData = (interestTrends) => {
+    if (!interestTrends || interestTrends.length === 0) return { labels: [], datasets: [] };
+    const filteredTrends = interestTrends.filter((trend) => trend.year !== 2025);
+    const sortedTrends = [...filteredTrends].sort((a, b) => a.year - b.year);
+    return {
+      labels: sortedTrends.map((trend) => trend.year.toString()),
+      datasets: [
+        {
+          label: '게시글 수', data: sortedTrends.map((trend) => trend.rate),
+          borderColor: '#8B5CF6', backgroundColor: 'rgba(139, 92, 246, 0.1)', borderWidth: 3,
+          pointBackgroundColor: '#8B5CF6', pointBorderColor: '#fff', pointBorderWidth: 2,
+          pointRadius: 6, pointHoverRadius: 8, pointHoverBackgroundColor: '#7C3AED',
+          pointHoverBorderColor: '#fff', pointHoverBorderWidth: 3,
+          tension: 0.4, fill: true,
+        },
+      ],
+    };
+  };
+
+  const chartOptions = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false }, title: { display: false },
+      tooltip: {
+        backgroundColor: 'rgba(0, 0, 0, 0.9)', titleColor: 'white', bodyColor: 'white',
+        borderColor: '#8B5CF6', borderWidth: 2, cornerRadius: 12, displayColors: false,
+        titleFont: { size: 14, weight: 'bold' }, bodyFont: { size: 13, weight: '500' },
+        padding: 12,
+        callbacks: {
+          title: (context) => `${context.label}년`,
+          label: (context) => `게시글 수: ${context.parsed.y.toLocaleString()}개`,
+        },
+      },
+    },
+    scales: {
+      x: {
+        grid: { display: false }, border: { display: false },
+        ticks: { color: '#6B7280', font: { size: 13, weight: '600' }, padding: 8 },
+      },
+      y: {
+        grid: { color: 'rgba(0, 0, 0, 0.08)', drawBorder: false, lineWidth: 1 },
+        border: { display: false },
+        ticks: {
+          color: '#6B7280', font: { size: 12, weight: '500' }, padding: 8,
+          callback: (value) => (value >= 1000 ? (value / 1000).toFixed(1) + 'K' : value.toLocaleString()),
+        },
+      },
+    },
+    interaction: { intersect: false, mode: 'index' },
   };
 
   if (isLoading) {
-    return (
-      <Box p={8} maxW="1200px" mx="auto" minH="100vh">
-        <Text>로딩 중...</Text>
-      </Box>
-    );
+    return <Box p={8} maxW="1200px" mx="auto" minH="100vh"><Text>로딩 중...</Text></Box>;
   }
 
   if (!techData) {
-    return (
-      <Box p={8} maxW="1200px" mx="auto" minH="100vh">
-        <Text>기술 스택을 찾을 수 없습니다.</Text>
-      </Box>
-    );
+    return <Box p={8} maxW="1200px" mx="auto" minH="100vh"><Text>기술 스택을 찾을 수 없습니다.</Text></Box>;
   }
 
   return (
     <Box p={8} maxW="1200px" mx="auto" minH="100vh">
       <VStack spacing={8} align="stretch">
-        {/* 헤더 섹션 */}
-        <Box>
-          <HStack justify="space-between" align="flex-start">
-            <VStack align="flex-start" spacing={4}>
-              <HStack spacing={4} align="center">
-                <Heading size="2xl" fontWeight="700" color="gray.800">
-                  {techData.name}
-                </Heading>
-              </HStack>
-              <Text fontSize="lg" color="gray.600" maxW="800px">
-                {techData.description}
-              </Text>
-            </VStack>
-            <IconButton
-              aria-label="북마크"
-              icon={isBookmarked ? '🔖' : '📖'}
-              variant="ghost"
-              size="lg"
-              onClick={handleBookmark}
-              color={isBookmarked ? 'primary.500' : 'gray.400'}
-            />
-          </HStack>
+        <Box textAlign="center">
+          <Heading size="3xl" fontWeight="700" color="gray.800" borderBottom="1px solid" borderColor="gray.200" pb={4} mb={8}>
+            {techData.name}
+          </Heading>
         </Box>
 
-        {/* 메인 컨텐츠 영역 */}
         <VStack spacing={8} align="stretch">
-          {/* 상단: 관심도 추이와 선배들의 발자취 */}
-          <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={8} minH="400px">
-            {/* 좌측: 관심도 추이 */}
-            <Card size="lg" height="100%">
+          <HStack spacing={8} align="stretch" minH="400px">
+            <Card bg="#FEFEFE" size="lg" height="100%" flex="2" shadow="0 4px 16px rgba(0, 0, 0, 0.15)">
               <VStack spacing={4} align="stretch" height="100%">
                 <HStack spacing={2} align="center">
-                  <Text fontSize="lg" fontWeight="600" color="gray.800">
-                    📊
-                  </Text>
-                  <Heading size="md" fontWeight="600" color="gray.800">
-                    관심도 추이
-                  </Heading>
+                  <Text fontSize="2xl" fontWeight="600" color="red.500">↗</Text>
+                  <Heading size="2xl" fontWeight="600" color="gray.800">관심도 추이</Heading>
                 </HStack>
-                <Text fontSize="sm" color="gray.600">
-                  {techData.name} 관련 스택오버플로우 질문 수 (연도별)
+                <Text fontSize="lg" color="gray.600" textAlign="start">{techData.name} 관련 스택오버플로우 게시글 수(연도별)</Text>
+                <Text fontSize="lg" color="gray.800" fontWeight="600" textAlign="end">
+                  2025년도 게시글 수:{' '}
+                  {techData.interestTrends?.length > 0 ? techData.interestTrends.find(t => t.year === 2025)?.rate.toLocaleString() || '0' : '0'}
                 </Text>
-                <Text fontSize="sm" color="gray.800" fontWeight="600">
-                  2025년 상반기 게시글 수: 3,256
-                </Text>
-                {/* TODO: 실제 차트 컴포넌트로 대체 */}
-                <Box
-                  bg="gray.50"
-                  p={6}
-                  borderRadius="md"
-                  flex="1"
-                  display="flex"
-                  alignItems="center"
-                  justifyContent="center"
-                >
-                  <Text color="gray.500">
-                    차트 영역 (Chart.js 또는 다른 차트 라이브러리 사용 예정)
-                  </Text>
+                <Box bg="white" p={6} borderRadius="lg" flex="1" height="320px" position="relative" border="1px solid" borderColor="gray.100" boxShadow="sm">
+                  {techData.interestTrends?.length > 0 ? (
+                    <Line data={prepareChartData(techData.interestTrends)} options={chartOptions} />
+                  ) : (
+                    <Box display="flex" alignItems="center" justifyContent="center" height="100%">
+                      <VStack spacing={2}>
+                        <Text color="gray.500" fontSize="lg" fontWeight="500">차트 데이터가 없습니다</Text>
+                        <Text color="gray.400" fontSize="sm">API에서 데이터를 가져오는 중입니다</Text>
+                      </VStack>
+                    </Box>
+                  )}
                 </Box>
               </VStack>
             </Card>
 
-            {/* 우측: 선배들의 발자취 */}
-            <Card variant="unstyled" size="lg" height="100%">
+            <Card bg="#FEFEFE" variant="unstyled" size="lg" height="100%" flex="1" shadow="0 4px 16px rgba(0, 0, 0, 0.15)">
               <VStack spacing={4} align="stretch" height="100%">
                 <HStack spacing={2} align="center">
-                  <Text fontSize="lg" fontWeight="600" color="gray.800">
-                    🚀
-                  </Text>
-                  <Heading size="md" fontWeight="600" color="gray.800">
-                    선배들의 발자취
-                  </Heading>
+                  <Text fontSize="2xl" fontWeight="600" color="red.500">🚀</Text>
+                  <Heading size="2xl" fontWeight="600" color="gray.800">선배들의 발자취</Heading>
                 </HStack>
-                <Text fontSize="sm" color="gray.600">
-                  {techData.name}와 함께 자주 사용되는 기술 스택
-                </Text>
-
-                <VStack spacing={3} align="stretch" flex="1">
-                  {techData.relatedTechs.map((tech, index) => (
-                    <Box
-                      key={index}
-                      bg="white"
-                      border="1px solid"
-                      borderColor="gray.200"
-                      borderRadius="md"
-                      p={4}
-                      cursor="pointer"
-                      _hover={{
-                        borderColor: 'primary.300',
-                        bg: 'primary.50',
-                      }}
-                      transition="all 0.2s ease-in-out"
-                      onClick={() =>
-                        navigate(`/stacks/${tech.name.toLowerCase().replace(/\s+/g, '-')}`)
-                      }
-                    >
-                      <VStack spacing={2} align="stretch">
-                        <HStack justify="space-between" align="flex-start">
-                          <VStack align="flex-start" spacing={1}>
-                            <Text fontSize="md" fontWeight="600" color="gray.800">
-                              {tech.name}
-                            </Text>
-                          </VStack>
-                        </HStack>
-                      </VStack>
-                    </Box>
-                  ))}
-                </VStack>
+                <Text fontSize="lg" color="gray.600" textAlign="start">{techData.name}와 함께 자주 사용되는 기술 스택</Text>
+                <Box flex="1" display="flex" alignItems="flex-end" justifyContent="center" height="300px">
+                  <HStack spacing={8} align="flex-end" height="100%">
+                    {techData.trace.map((tech, index) => {
+                      const heights = [150, 200, 250];
+                      const colors = ['purple.200', 'purple.400', 'purple.600'];
+                      return (
+                        <VStack key={index} spacing={4} align="center" height="300%">
+                          <Box position="relative" width="120px" height={`${heights[index] || 150}px`} bg={colors[index] || 'purple.200'} borderRadius="md" _hover={{ opacity: 0.8 }} transition="all 0.2s ease-in-out">
+                            <VStack spacing={2} align="center" justify="center" height="100%" position="relative">
+                              <Box width="40px" height="40px" bg="white" borderRadius="full" display="flex" alignItems="center" justifyContent="center" border="1px solid" borderColor="gray.300" position="absolute" top="20px">
+                                <Text fontSize="1.5xl" fontWeight="600" color="primary.9">{index + 1}</Text>
+                              </Box>
+                              <Text fontSize="xl" fontWeight="600" color="white" textAlign="center" position="absolute" bottom="30px" textShadow="0 1px 2px rgba(0,0,0,0.5)">{tech}</Text>
+                            </VStack>
+                          </Box>
+                        </VStack>
+                      );
+                    })}
+                  </HStack>
+                </Box>
               </VStack>
             </Card>
-          </SimpleGrid>
+          </HStack>
 
-          {/* 하단: 인기 컨텐츠 */}
-          <Card size="lg">
-            <VStack spacing={4} align="stretch">
+          <Card bg="#FEFEFE" size="lg" shadow="0 4px 16px rgba(0, 0, 0, 0.15)">
+            <VStack spacing={6} align="stretch">
               <HStack spacing={2} align="center">
-                <Text textAlign="start" fontSize="lg" fontWeight="600" color="gray.800">
-                  🔥
-                </Text>
-                <Heading textAlign="start" size="md" fontWeight="600" color="gray.800">
-                  인기 컨텐츠
-                </Heading>
+                <Text textAlign="start" fontSize="lg" fontWeight="600" color="red.500">🔥</Text>
+                <Heading textAlign="start" size="2xl" fontWeight="600" color="gray.800">인기 컨텐츠</Heading>
               </HStack>
-              <Text textAlign="start" fontSize="sm" color="gray.600">
-                {techData.name} 관련 스택오버플로우 인기 게시글
-              </Text>
-
-              <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="md" p={4}>
-                <VStack spacing={4} align="stretch">
-                  <Heading textalign="start" size="sm" fontWeight="600" color="gray.800">
-                    {techData.popularContent.title}
-                  </Heading>
-                  <Text textAlign="start" fontSize="sm" color="gray.600">
-                    {techData.popularContent.body}
-                  </Text>
-                  <Box
-                    bg="gray.100"
-                    p={3}
-                    borderRadius="md"
-                    fontFamily="mono"
-                    fontSize="sm"
-                    textAlign="left"
-                  >
-                    <pre>{techData.popularContent.code}</pre>
-                  </Box>
-                  <HStack justify="space-between" align="center">
-                    <Text fontSize="sm" color="gray.500">
-                      {techData.popularContent.date}
-                    </Text>
-                    <Text fontSize="sm" color="gray.600">
-                      추천 {techData.popularContent.upvotes}
-                    </Text>
-                  </HStack>
-                </VStack>
-              </Box>
-
-              {/* 채택된 답변 */}
-              <Box bg="green.50" border="1px solid" borderColor="green.200" borderRadius="md" p={4}>
-                <VStack spacing={3} align="stretch">
-                  <Text textAlign="start" fontSize="sm" fontWeight="600" color="green.700">
-                    채택된 답변
-                  </Text>
-                  <Text textAlign="start" fontSize="sm" color="gray.600">
-                    {techData.popularContent.acceptedAnswer.body}
-                  </Text>
-                  {techData.popularContent.acceptedAnswer.code.map((codeBlock, index) => (
-                    <Box
-                      key={index}
-                      bg="gray.100"
-                      p={3}
-                      borderRadius="md"
-                      fontFamily="mono"
-                      fontSize="sm"
-                      textAlign="left"
-                    >
-                      <pre>{codeBlock}</pre>
-                    </Box>
-                  ))}
-                  <HStack justify="space-between" align="center">
-                    <Text fontSize="sm" color="gray.500">
-                      {techData.popularContent.acceptedAnswer.date}
-                    </Text>
-                    <Text fontSize="sm" color="gray.600">
-                      추천 {techData.popularContent.acceptedAnswer.upvotes}
-                    </Text>
-                  </HStack>
-                </VStack>
-              </Box>
-
-              <Button
-                variant="solid"
-                colorPalette="primary"
-                size="sm"
-                alignSelf="center"
-                onClick={() =>
-                  window.open(
-                    `https://stackoverflow.com/questions/tagged/${techData.name.toLowerCase()}`,
-                    '_blank',
-                  )
-                }
-              >
+              <Text textAlign="start" fontSize="lg" color="gray.600">{techData.name} 관련 스택오버플로우 인기 게시글</Text>
+              <VStack spacing={12} align="stretch">
+                {techData.popularPost && (
+                  <Card bg="#FEFEFE" size="md">
+                    <VStack spacing={5} align="stretch">
+                      <Heading size="xl" fontWeight="600" color="gray.800" textAlign="start">{techData.popularPost.title}</Heading>
+                      <VStack align="stretch" spacing={3}>{renderFormattedText(parseStackOverflowHTML(techData.popularPost.body))}</VStack>
+                      <Box borderTop="1px solid" borderColor="gray.200" pt={3}>
+                        <HStack justify="space-between" align="center">
+                          <Text fontSize="sm" color="gray.500">{new Date(techData.popularPost.createdDate).toLocaleDateString()}</Text>
+                          <Text fontSize="sm" color="gray.600">추천 {techData.popularPost.score}</Text>
+                        </HStack>
+                      </Box>
+                    </VStack>
+                  </Card>
+                )}
+                {techData.popularAnswer && (
+                  <Card bg="rgba(97, 57, 184, 0.08)" size="md">
+                    <VStack spacing={4} align="stretch">
+                      <HStack spacing={2} align="center"><Text fontSize="xl" fontWeight="600" color="gray.800">채택된 답변</Text></HStack>
+                      <VStack align="stretch" spacing={3}>{renderFormattedText(parseStackOverflowHTML(techData.popularAnswer.body))}</VStack>
+                      <Box borderTop="1px solid" borderColor="gray.200" pt={3}>
+                        <HStack justify="space-between" align="center">
+                          <Text fontSize="sm" color="gray.500">{new Date(techData.popularAnswer.createdDate).toLocaleDateString()}</Text>
+                          <Text fontSize="sm" color="gray.600">추천 {techData.popularAnswer.score}</Text>
+                        </HStack>
+                      </Box>
+                    </VStack>
+                  </Card>
+                )}
+              </VStack>
+              <Button mt={3} variant="outline" size="lg" alignSelf="center" borderColor="primary.9" bg="white" color="primary.9" _hover={{ bg: 'primary.9', color: 'white' }} onClick={() => window.open(`https://stackoverflow.com/questions/tagged/${techData.name.toLowerCase()}`, '_blank')}>
                 태그 관련 글 더 보기 ↗
               </Button>
             </VStack>
