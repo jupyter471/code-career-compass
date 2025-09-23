@@ -52,7 +52,7 @@ export default function NavBar({ forceInverted = false }) {
   };
 
   return (
-    <Box as="header" position="sticky" top={0} zIndex={1000} bg="white">
+    <Box as="header" position="sticky" top={0} zIndex={1000} bg={isHome ? 'transparent' : 'white'}>
       <Flex
         as="nav"
         role="navigation"
