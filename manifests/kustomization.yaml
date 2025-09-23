@@ -16,7 +16,7 @@ images:
   newTag: "122"
 - name: j13b101.p.ssafy.io:30443/staging-myapp/frontend
   newName: j13b101.p.ssafy.io:30443/staging-myapp/frontend
-  newTag: "118"
+  newTag: "124"
 
 patchesStrategicMerge:
 - backend-resources-patch.yaml
