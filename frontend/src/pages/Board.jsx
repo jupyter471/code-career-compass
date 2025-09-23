@@ -5,6 +5,7 @@ import Card from '../components/Card';
 import TechStackCard from '../components/TechStackCard';
 import Loader from '../components/Loader';
 import axios from '../api/axios';
+import { toaster } from '../components/toaster';
 
 export default function Board() {
   const navigate = useNavigate();
@@ -110,7 +111,13 @@ export default function Board() {
     // 로그인 상태 확인
     const token = localStorage.getItem('accessToken');
     if (!token) {
-      alert('기술 스택을 추가하려면 로그인이 필요합니다.');
+      toaster.create({
+        title: '로그인이 필요합니다.',
+        description: '기술 스택을 추가하려면 로그인이 필요합니다.',
+        status: 'warning',
+        duration: 3000,
+        isClosable: true,
+      });
       navigate('/signin');
       return;
     }
@@ -203,29 +210,29 @@ export default function Board() {
               }}
               transition="all 0.2s ease"
             >
-              <VStack spacing={4} align="center">
+              <VStack spacing={2} align="center">
                 {/* 플러스 아이콘 */}
                 <Box
-                  width="60px"
-                  height="60px"
+                  width="40px"
+                  height="40px"
                   borderRadius="full"
-                  bg="gray.800"
+                  bg="primary.10"
                   display="flex"
                   alignItems="center"
                   justifyContent="center"
-                  fontSize="24px"
-                  color="white"
+                  fontSize="20px"
+                  color="font.offWhite"
                   fontWeight="bold"
                 >
                   +
                 </Box>
 
                 {/* 텍스트 */}
-                <VStack spacing={1} align="center">
-                  <Text fontSize="lg" fontWeight="600" color="gray.700">
+                <VStack spacing={0} align="center">
+                  <Text fontSize="sm" fontWeight="600" color="gray.700" mb={-2}>
                     기술 카드
                   </Text>
-                  <Text fontSize="lg" fontWeight="600" color="gray.700">
+                  <Text fontSize="sm" fontWeight="600" color="gray.700">
                     추가하기
                   </Text>
                 </VStack>

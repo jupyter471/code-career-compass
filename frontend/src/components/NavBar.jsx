@@ -1,18 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Box,
-  Flex,
-  HStack,
-  Link as ChakraLink,
-  Image,
-  Text,
-  Spacer,
-  Button,
-} from '@chakra-ui/react';
+import { Box, Flex, HStack, Link as ChakraLink, Image, Text, Spacer } from '@chakra-ui/react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 import logoDark from '../assets/logo.png'; // 다크 로고
 import logoLight from '../assets/logo-white.png'; // 화이트 로고
+import { toaster } from './toaster';
 
 // 사용법:
 // <NavBar />                        -> 기존 자동 전환(홈+비스크롤에서만 화이트)
@@ -63,7 +55,12 @@ export default function NavBar({ forceInverted = false }) {
     // 홈페이지로 이동
     navigate('/');
 
-    alert('로그아웃되었습니다.');
+    toaster.create({
+      title: '로그아웃',
+      description: '성공적으로 로그아웃되었습니다.',
+      status: 'info',
+      duration: 3000,
+    });
   };
 
   return (

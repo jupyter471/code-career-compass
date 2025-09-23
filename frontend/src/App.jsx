@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
-import { Box } from '@chakra-ui/react';
+import { Box, Toaster } from '@chakra-ui/react';
 import NavBar from './components/NavBar';
 import reactLogo from './assets/react.svg';
 import viteLogo from '/vite.svg';
@@ -130,6 +130,7 @@ export default function App() {
     <>
       {/* ✅ 인증 페이지가 아닐 때만 NavBar 표시 */}
       {!isAuthPage && <NavBar />}
+      <Toaster />
 
       {/* ✅ 페이지 영역 */}
       <Routes>
