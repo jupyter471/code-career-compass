@@ -155,7 +155,7 @@ const HierarchicalDropdown = ({
       );
     } else {
       return (
-        <Text fontSize="sm" color="font.darkNavy">
+        <Text fontSize="xs" color="font.darkNavy">
           {selectedOptions[0]?.label}
         </Text>
       );
