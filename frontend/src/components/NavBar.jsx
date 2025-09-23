@@ -22,7 +22,6 @@ export default function NavBar({ forceInverted = false }) {
   const navigate = useNavigate();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userInfo, setUserInfo] = useState({ nickname: '사용자' });
 
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 8);
@@ -34,16 +33,11 @@ export default function NavBar({ forceInverted = false }) {
   // 로그인 상태 확인
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
-    const savedUserInfo = localStorage.getItem('userInfo');
 
     if (token) {
       setIsLoggedIn(true);
-      if (savedUserInfo) {
-        setUserInfo(JSON.parse(savedUserInfo));
-      }
     } else {
       setIsLoggedIn(false);
-      setUserInfo({ nickname: '사용자' });
     }
   }, [location.pathname]); // 페이지 변경 시마다 로그인 상태 재확인
 
@@ -58,7 +52,6 @@ export default function NavBar({ forceInverted = false }) {
 
     // 상태 초기화
     setIsLoggedIn(false);
-    setUserInfo({ nickname: '사용자' });
 
     // 홈페이지로 이동
     navigate('/');
@@ -95,7 +88,7 @@ export default function NavBar({ forceInverted = false }) {
           _focus={{ outline: 'none', boxShadow: 'none' }}
           _focusVisible={{ outline: 'none', boxShadow: 'none' }}
         >
-          <Image src={inverted ? logoLight : logoDark} alt="CCC Logo" h="55px" />
+          <Image src={inverted ? logoLight : logoDark} alt="CCC Logo" h="75px" />
         </ChakraLink>
 
         <Spacer />
@@ -110,28 +103,19 @@ export default function NavBar({ forceInverted = false }) {
 
         {/* Right: Auth */}
         {isLoggedIn ? (
-          <HStack spacing={4}>
-            <Text
-              fontSize={{ base: 'sm', md: 'md' }}
-              color={inverted ? 'white' : 'font.darkNavy'}
-              fontWeight="500"
-            >
-              {userInfo.nickname}님
-            </Text>
-            <ChakraLink
-              onClick={handleLogout}
-              fontWeight="600"
-              fontSize={{ base: 'sm', md: 'lg' }}
-              color={inverted ? 'white' : 'font.darkNavy'}
-              border="0"
-              cursor="pointer"
-              _hover={{ color: inverted ? 'white' : 'font.darkNavy', textDecoration: 'none' }}
-              _focus={{ outline: 'none', boxShadow: 'none' }}
-              _focusVisible={{ outline: 'none', boxShadow: 'none' }}
-            >
-              Log Out
-            </ChakraLink>
-          </HStack>
+          <ChakraLink
+            onClick={handleLogout}
+            fontWeight="600"
+            fontSize={{ base: 'sm', md: 'lg' }}
+            color={inverted ? 'white' : 'font.darkNavy'}
+            border="0"
+            cursor="pointer"
+            _hover={{ color: inverted ? 'white' : 'font.darkNavy', textDecoration: 'none' }}
+            _focus={{ outline: 'none', boxShadow: 'none' }}
+            _focusVisible={{ outline: 'none', boxShadow: 'none' }}
+          >
+            Log Out
+          </ChakraLink>
         ) : (
           <ChakraLink
             as={NavLink}
