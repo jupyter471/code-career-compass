@@ -20,15 +20,7 @@ import logoLight from '../assets/logo-white.png'; // 화이트 로고
 export default function NavBar({ forceInverted = false }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [isScrolled, setIsScrolled] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   // 로그인 상태 확인
   useEffect(() => {
@@ -42,7 +34,7 @@ export default function NavBar({ forceInverted = false }) {
   }, [location.pathname]); // 페이지 변경 시마다 로그인 상태 재확인
 
   const isHome = location.pathname === '/';
-  const inverted = forceInverted || (isHome && !isScrolled);
+  const inverted = forceInverted || isHome;
 
   // 로그아웃 함수
   const handleLogout = () => {
@@ -60,17 +52,7 @@ export default function NavBar({ forceInverted = false }) {
   };
 
   return (
-    <Box
-      as="header"
-      position="sticky"
-      top={0}
-      zIndex={1000}
-      bg={isScrolled ? 'font.offWhite' : 'transparent'}
-      transition="background-color 200ms ease, box-shadow 200ms ease"
-      boxShadow={isScrolled ? 'sm' : 'none'}
-      borderColor="neutral.darkGray"
-      backdropFilter={isScrolled ? 'saturate(180%) blur(6px)' : 'none'}
-    >
+    <Box as="header" position="sticky" top={0} zIndex={1000} bg="white">
       <Flex
         as="nav"
         role="navigation"
