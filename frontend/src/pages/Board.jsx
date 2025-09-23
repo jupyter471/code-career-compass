@@ -284,12 +284,13 @@ export default function Board() {
         {/* 기술 카드들 */}
         <Box display="flex" justifyContent="center" flexWrap="wrap" gap={6}>
           {/* 저장된 기술 스택 카드들 */}
-          {techStacks.map((techStack) => (
+          {techStacks.map((techStack, index) => (
             <TechStackCard
               key={techStack.id}
               name={techStack.name}
               color={techStack.color || 'gray.800'}
               size="lg"
+              index={index}
               isClickable
               onClick={() => handleTechCardClick(techStack)}
             />
