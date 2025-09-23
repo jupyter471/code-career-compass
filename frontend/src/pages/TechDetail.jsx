@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Box, VStack, HStack, Text, Heading, SimpleGrid, Button } from '@chakra-ui/react';
+import { Box, VStack, HStack, Text, Heading, SimpleGrid, Button, Code } from '@chakra-ui/react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Card from '../components/Card';
 import axios from '../api/axios';
@@ -17,6 +17,117 @@ import { Line } from 'react-chartjs-2';
 
 // Chart.js 등록
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
+
+// HTML 파싱 함수들
+const parseStackOverflowHTML = (htmlString) => {
+  if (!htmlString) return '';
+
+  // HTML 태그 제거
+  let cleanText = htmlString
+    .replace(/<br\s*\/?>/gi, '\n') // <br> 태그를 줄바꿈으로
+    .replace(/<p>/gi, '\n') // <p> 태그를 줄바꿈으로
+    .replace(/<\/p>/gi, '') // </p> 태그 제거
+    .replace(/<code>/gi, '`') // <code> 태그를 백틱으로
+    .replace(/<\/code>/gi, '`') // </code> 태그를 백틱으로
+    .replace(/<pre>/gi, '\n```\n') // <pre> 태그를 코드 블록으로
+    .replace(/<\/pre>/gi, '\n```\n') // </pre> 태그를 코드 블록으로
+    .replace(/<[^>]*>/g, '') // 나머지 모든 HTML 태그 제거
+    .replace(/&lt;/g, '<') // HTML 엔티티 디코딩
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\n{3,}/g, '\n\n') // 여러 줄바꿈을 두 개로 제한
+    .trim();
+
+  return cleanText;
+};
+
+const renderFormattedText = (text) => {
+  if (!text) return '';
+
+  const lines = text.split('\n');
+  const elements = [];
+
+  lines.forEach((line, index) => {
+    if (line.trim() === '') {
+      elements.push(<Box key={index} h={2} />);
+    } else if (line.startsWith('```') && line.endsWith('```')) {
+      // 코드 블록 (한 줄)
+      const codeContent = line.slice(3, -3).trim();
+      elements.push(
+        <Code
+          key={index}
+          bg="gray.100"
+          color="gray.800"
+          p={2}
+          borderRadius="md"
+          display="block"
+          w="100%"
+        >
+          {codeContent}
+        </Code>,
+      );
+    } else if (line.startsWith('```')) {
+      // 코드 블록 시작
+      const codeContent = line.slice(3).trim();
+      elements.push(
+        <Code
+          key={index}
+          bg="gray.100"
+          color="gray.800"
+          p={2}
+          borderRadius="md"
+          display="block"
+          w="100%"
+        >
+          {codeContent}
+        </Code>,
+      );
+    } else if (line.endsWith('```')) {
+      // 코드 블록 끝
+      const codeContent = line.slice(0, -3).trim();
+      elements.push(
+        <Code
+          key={index}
+          bg="gray.100"
+          color="gray.800"
+          p={2}
+          borderRadius="md"
+          display="block"
+          w="100%"
+        >
+          {codeContent}
+        </Code>,
+      );
+    } else {
+      // 일반 텍스트 - 인라인 코드 처리
+      const parts = line.split('`');
+      const textElements = parts.map((part, partIndex) => {
+        if (partIndex % 2 === 1) {
+          // 홀수 인덱스는 코드
+          return (
+            <Code key={partIndex} bg="gray.100" color="gray.800" px={1} borderRadius="sm">
+              {part}
+            </Code>
+          );
+        } else {
+          // 짝수 인덱스는 일반 텍스트
+          return part;
+        }
+      });
+
+      elements.push(
+        <Text key={index} fontSize="md" color="gray.700" lineHeight="1.6">
+          {textElements}
+        </Text>,
+      );
+    }
+  });
+
+  return elements;
+};
 
 export default function TechDetail() {
   const { id } = useParams();
@@ -459,9 +570,9 @@ export default function TechDetail() {
                       <Heading size="xl" fontWeight="600" color="gray.800" textAlign="start">
                         {techData.popularPost.title}
                       </Heading>
-                      <Text fontSize="lg" color="gray.600" textAlign="start" spacing={2}>
-                        {techData.popularPost.body}
-                      </Text>
+                      <VStack align="stretch" spacing={3}>
+                        {renderFormattedText(parseStackOverflowHTML(techData.popularPost.body))}
+                      </VStack>
                       <Box borderTop="1px solid" borderColor="gray.200" pt={3}>
                         <HStack justify="space-between" align="center">
                           <Text fontSize="sm" color="gray.500">
@@ -491,9 +602,9 @@ export default function TechDetail() {
                           채택된 답변
                         </Text>
                       </HStack>
-                      <Text fontSize="lg" color="gray.600" textAlign="start">
-                        {techData.popularAnswer.body}
-                      </Text>
+                      <VStack align="stretch" spacing={3}>
+                        {renderFormattedText(parseStackOverflowHTML(techData.popularAnswer.body))}
+                      </VStack>
                       <Box borderTop="1px solid" borderColor="gray.200" pt={3}>
                         <HStack justify="space-between" align="center">
                           <Text fontSize="sm" color="gray.500">
