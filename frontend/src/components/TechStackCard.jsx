@@ -6,6 +6,7 @@ const TechStackCard = ({
   name,
   color = 'primary.9',
   icon,
+  index = 0, // 카드 인덱스 추가
 
   // 스타일 props
   size = 'md', // 'sm', 'md', 'lg'
@@ -63,6 +64,10 @@ const TechStackCard = ({
   const currentSize = sizeStyles[size];
   const currentVariant = variantStyles[variant];
 
+  // 두 가지 색상을 번갈아가며 사용
+  const cardColors = ['#36414E', '#3C3B66'];
+  const cardColor = cardColors[index % 2];
+
   const handleClick = () => {
     if (isDisabled || !isClickable) return;
     onClick?.(name);
@@ -94,7 +99,7 @@ const TechStackCard = ({
       {/* 상단 색상 영역 */}
       <Box
         height="70%"
-        bg={color}
+        bg={cardColor}
         display="flex"
         alignItems="center"
         justifyContent="center"
