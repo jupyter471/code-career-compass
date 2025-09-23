@@ -182,11 +182,11 @@ export default function TechStackSearch() {
     });
   };
 
-  // SearchInput에서 Enter 키를 눌렀을 때도 검색이 실행되도록 수정
-  const handleSearchSubmit = (keyword) => {
-    setSearchKeyword(keyword);
-    handleSearch(); // 키워드 설정 후 바로 handleSearch 호출
-  };
+  // // SearchInput에서 Enter 키를 눌렀을 때도 검색이 실행되도록 수정
+  // const handleSearchSubmit = (keyword) => {
+  //   setSearchKeyword(keyword);
+  //   handleSearch(); // 키워드 설정 후 바로 handleSearch 호출
+  // };
 
   return (
     <Box p={8} maxW="1200px" mx="auto" minH="100vh" color="font.darkNavy">

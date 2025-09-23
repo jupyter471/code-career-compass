@@ -137,22 +137,55 @@ function WordCloud({
   const layout = useMemo(() => {
     if (!width || !height || !relSized.length) return [];
 
-    class QT { // (간단 버전)
-      constructor(b, cap = 6, d = 0, md = 10) { this.b=b; this.c=cap; this.d=d; this.md=md; this.i=[]; this.dv=false; }
-      _sv(){const {x,y,w,h}=this.b,hw=w/2,hh=h/2;this.nw=new QT({x,y,w:hw,h:hh},this.c,this.d+1,this.md);
-        this.ne=new QT({x:x+hw,y,w:hw,h:hh},this.c,this.d+1,this.md);
-        this.sw=new QT({x,y:y+hh,w:hw,h:hh},this.c,this.d+1,this.md);
-        this.se=new QT({x:x+hw,y:y+hh,w:hw,h:hh},this.c,this.d+1,this.md);this.dv=true;}
-      _ov(a,b){return !(a.x+a.w<=b.x||a.x>=b.x+b.w||a.y+a.h<=b.y||a.y>=b.y+b.h);}
-      _cn(b,r){return !(r.x+r.w<b.x||r.x>b.x+b.w||r.y+r.h<b.y||r.y>b.y+b.h);}
-      insert(r){if(!this._cn(this.b,r))return false;if(this.i.length<this.c||this.d>=this.md){this.i.push(r);return true;}
-        if(!this.dv)this._sv();return this.nw.insert(r)||this.ne.insert(r)||this.sw.insert(r)||this.se.insert(r);}
-      query(r,f=[]){if(!this._cn(this.b,r))return f;for(const it of this.i)if(this._ov(r,it))f.push(it);
-        if(this.dv){this.nw.query(r,f);this.ne.query(r,f);this.sw.query(r,f);this.se.query(r,f);}return f;}
+    // 겹침 문제를 해결하기 위해 Quadtree 구현을 더 안정적인 로직으로 교체합니다.
+    class QT {
+      constructor(b, cap = 4, d = 0, md = 8) {
+        this.b = b; this.c = cap; this.d = d; this.md = md;
+        this.i = []; this.dv = false;
+      }
+      _sv() {
+        const { x, y, w, h } = this.b, hw = w / 2, hh = h / 2;
+        this.nw = new QT({ x, y, w: hw, h: hh }, this.c, this.d + 1, this.md);
+        this.ne = new QT({ x: x + hw, y, w: hw, h: hh }, this.c, this.d + 1, this.md);
+        this.sw = new QT({ x, y: y + hh, w: hw, h: hh }, this.c, this.d + 1, this.md);
+        this.se = new QT({ x: x + hw, y: y + hh, w: hw, h: hh }, this.c, this.d + 1, this.md);
+        this.dv = true;
+      }
+      _ov(a, b) { return !(a.x + a.w <= b.x || a.x >= b.x + b.w || a.y + a.h <= b.y || a.y >= b.y + b.h); }
+      _ct(b, r) { return r.x >= b.x && r.x + r.w <= b.x + b.w && r.y >= b.y && r.y + r.h <= b.y + b.h; }
+      // Quadtree insert 로직을 수정하여 안정성을 높입니다.
+      insert(rect) { // 👈 안정성을 위해 Quadtree insert 로직을 전면 수정합니다.
+        if (!this._ov(this.b, rect)) return false;
+
+        if (this.dv) {
+          if (this._ct(this.nw.b, rect)) return this.nw.insert(rect);
+          if (this._ct(this.ne.b, rect)) return this.ne.insert(rect);
+          if (this._ct(this.sw.b, rect)) return this.sw.insert(rect);
+          if (this._ct(this.se.b, rect)) return this.se.insert(rect);
+        }
+
+        this.i.push(rect);
+
+        if (!this.dv && this.i.length > this.c && this.d < this.md) {
+          this._sv();
+          const oldItems = this.i;
+          this.i = [];
+          oldItems.forEach(item => this.insert(item));
+        }
+        return true;
+      }
+      query(range, out = []) {
+        if (!this._ov(this.b, range)) return out;
+        for (const it of this.i) if (this._ov(range, it)) out.push(it);
+        if (this.dv) { this.nw.query(range, out); this.ne.query(range, out); this.sw.query(range, out); this.se.query(range, out); }
+        return out;
+      }
     }
 
-    const PAD = 0.12, RING = 0.03, SLOT_BASE = 36;
-    const cx = width / 2, cy = height / 2;
+    // 단어 간 간격을 줄여 더 빽빽하게 배치하고, 글자 크기를 키울 공간을 확보합니다.
+    const PAD = 0.08, RING = 0.03, SLOT_BASE = 36;
+    // y축 중앙값을 아래로 더 내려서 하단 공간을 활용합니다.
+    const cx = width / 2, cy = height / 2 + 120;
 
     const placeAllWithScale = (g) => {
       const qt = new QT({ x: 0, y: 0, w: width, h: height }, 6, 0, 9);
@@ -163,7 +196,13 @@ function WordCloud({
       };
 
       const ringStep = Math.max(16, Math.round(Math.min(width, height) * RING));
-      const maxR = Math.sqrt(cx * cx + cy * cy);
+      // 단어 배치 탐색 반경(maxR)이 보드 전체를 커버하도록 수정합니다.
+      const maxR = Math.max(
+        Math.hypot(cx, cy),
+        Math.hypot(width - cx, cy),
+        Math.hypot(cx, height - cy),
+        Math.hypot(width - cx, height - cy)
+      );
 
       for (let idx = 0; idx < relSized.length; idx++) {
         const d = relSized[idx];
@@ -182,8 +221,8 @@ function WordCloud({
             const y = Math.round(cy + r * Math.sin(theta) - h / 2);
             const box = { x: x - pad, y: y - pad, w: w + pad * 2, h: h + pad * 2 };
             if (box.x < 0 || box.y < 0 || box.x + box.w > width || box.y + box.h > height) continue;
-            if (!noOverlap(box)) continue;
-            QT.prototype.insert.call(qt, box);
+            if (!noOverlap(box)) continue;            
+            qt.insert(box);
             placed = { x: box.x + pad, y: box.y + pad, w, h, fs };
             break;
           }
@@ -367,8 +406,9 @@ export default function Trend() {
   const [rect, setRect] = useState({ w: 0, h: 0 });
 
   const cloudPadding = useBreakpointValue({ base: 16, md: 24, lg: 32 }) ?? 24;
-  const minFont = useBreakpointValue({ base: 12, md: 16 }) ?? 12;
-  const maxFont = useBreakpointValue({ base: 80, md: 120 }) ?? 120;
+  // 글자 크기를 전반적으로 키우기 위해 최소/최대 폰트 크기를 늘립니다.
+  const minFont = useBreakpointValue({ base: 16, md: 20 }) ?? 16;
+  const maxFont = useBreakpointValue({ base: 100, md: 160 }) ?? 100;
 
   // 👈 Board 크기 측정을 위한 useEffect
   useEffect(() => {
