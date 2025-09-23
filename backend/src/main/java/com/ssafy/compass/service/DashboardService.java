@@ -1,5 +1,6 @@
 package com.ssafy.compass.service;
 
+import com.ssafy.compass.controller.dto.RecommendResponseDto;
 import com.ssafy.compass.controller.dto.request.DashboardCreateResponse;
 import com.ssafy.compass.controller.dto.response.DashboardResponse;
 import com.ssafy.compass.domain.*;
@@ -24,6 +25,8 @@ public class DashboardService {
     private final TagAndPostRepository tagAndPostRepository;
     private final AnswerRepository answerRepository;
     private final MemberTagRepository memberTagRepository;
+
+    private final AIService aiService;
     private static final int START_YEAR = 2020;
     private static final int END_YEAR = 2025;
     //TODO 대시보드 생성
@@ -58,7 +61,11 @@ public class DashboardService {
         Answer topAnswer = getTopAnswer(topPost);
 
         //TODO 발자취
-        return DashboardResponse.of(trends, null, topPost, topAnswer);
+        List<RecommendResponseDto> responseDtos = aiService.completion(tag.getName());
+        List<String> footPrint = responseDtos.stream()
+                .map(dto -> dto.name())
+                .toList();
+        return DashboardResponse.of(trends, footPrint, topPost, topAnswer);
 
     }
 
