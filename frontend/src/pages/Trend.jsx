@@ -570,13 +570,22 @@ export default function Trend() {
             <Spinner color="font.offWhite" size="xl" />
           </Box>
         ) : !!rect.w && !!rect.h && trendData.length > 0 ? (
-          <WordCloud
-            items={trendData}
-            width={Math.max(0, rect.w - cloudPadding * 2)}
-            height={Math.max(0, rect.h - cloudPadding * 2)}
-            minFont={minFont}
-            maxFont={maxFont}
-          />
+          <Box
+            position="absolute"
+            inset={0}
+            display="flex"
+            alignItems="flex-end"
+            justifyContent="center"
+            pb={36}
+          >
+            <WordCloud
+              items={trendData}
+              width={Math.max(0, rect.w - cloudPadding * 2)}
+              height={Math.max(0, rect.h - cloudPadding * 2)}
+              minFont={minFont}
+              maxFont={maxFont}
+            />
+          </Box>
         ) : (
           // 데이터가 없는 경우를 대비한 UI (로딩이 끝났지만 데이터가 없을 때)
           <Box
