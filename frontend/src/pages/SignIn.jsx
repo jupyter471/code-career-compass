@@ -35,9 +35,16 @@ function SignIn() {
         password: formData.password,
       };
       const res = await axios.post('/members/login', payload);
-      const { accessToken } = res.data;
+      const { accessToken, nickname } = res.data;
       if (accessToken) {
         localStorage.setItem('accessToken', accessToken);
+
+        // 사용자 정보 저장 (닉네임이 있으면 저장, 없으면 이메일 사용)
+        const userInfo = {
+          nickname: nickname || formData.email.split('@')[0], // 닉네임이 없으면 이메일 앞부분 사용
+        };
+        localStorage.setItem('userInfo', JSON.stringify(userInfo));
+
         setSuccess(true);
         alert('로그인 성공!');
         navigate('/'); // home.jsx로 이동
@@ -161,10 +168,14 @@ function SignIn() {
 
               {/* 에러/성공 메시지 */}
               {error && (
-                <Text color="red.300" fontSize="sm" textAlign="center">{error}</Text>
+                <Text color="red.300" fontSize="sm" textAlign="center">
+                  {error}
+                </Text>
               )}
               {success && (
-                <Text color="green.300" fontSize="sm" textAlign="center">로그인 성공!</Text>
+                <Text color="green.300" fontSize="sm" textAlign="center">
+                  로그인 성공!
+                </Text>
               )}
               {/* Sign In Button */}
               <Button

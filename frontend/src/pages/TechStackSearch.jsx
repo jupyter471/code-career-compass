@@ -20,6 +20,16 @@ export default function TechStackSearch() {
   const [selectedTechStacks, setSelectedTechStacks] = useState([]);
   const resultsRef = useRef(null);
 
+  // 로그인 상태 확인
+  useEffect(() => {
+    const token = localStorage.getItem('accessToken');
+    if (!token) {
+      alert('기술 스택 검색을 이용하려면 로그인이 필요합니다.');
+      navigate('/signin');
+      return;
+    }
+  }, [navigate]);
+
   // 산업/업종 옵션 (API 명세와 동일하게 유지)
   const industryOptions = [
     { value: '1', label: '서비스업' },
@@ -80,7 +90,7 @@ export default function TechStackSearch() {
     if (!isLoading && searchResults.length > 0) {
       resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }, [searchResults]);
+  }, [searchResults, isLoading]);
 
   // 👈 API 연동을 적용한 검색 핸들러
   const handleSearch = async () => {
@@ -107,13 +117,13 @@ export default function TechStackSearch() {
     // selectedJob은 ['web-development']와 같은 value 배열입니다.
     // 이 value를 사용해 jobOptions에서 전체 객체를 찾고, label을 추출해야 합니다.
     const jobLabels = selectedJob
-      .map(selectedValue => {
+      .map((selectedValue) => {
         // jobOptions 배열에서 현재 선택된 value와 일치하는 객체를 찾습니다.
-        const jobObject = jobOptions.find(opt => opt.value === selectedValue);
+        const jobObject = jobOptions.find((opt) => opt.value === selectedValue);
         // 객체를 찾았고, 그것이 카테고리가 아닐 경우에만 label을 반환합니다.
-        return (jobObject && !jobObject.isCategory) ? jobObject.label : null;
+        return jobObject && !jobObject.isCategory ? jobObject.label : null;
       })
-      .filter(label => label !== null) // null 값(카테고리 등)은 배열에서 제거합니다.
+      .filter((label) => label !== null) // null 값(카테고리 등)은 배열에서 제거합니다.
       .join(',');
 
     if (jobLabels) {
@@ -128,11 +138,11 @@ export default function TechStackSearch() {
       return;
     }
 
-    console.log("API 요청 직전 상태:", {
+    console.log('API 요청 직전 상태:', {
       selectedIndustry,
       selectedJob,
     });
-    console.log("생성된 파라미터:", params);
+    console.log('생성된 파라미터:', params);
 
     try {
       const response = await api.get('/tags', { params });
@@ -163,26 +173,50 @@ export default function TechStackSearch() {
     );
   };
 
-  const handleCreateDashboard = () => {
+  const handleCreateDashboard = async () => {
     if (selectedTechStacks.length === 0) {
       alert('최소 하나의 기술 스택을 선택해주세요.');
       return;
     }
 
-    const newTechStacks = selectedTechStacks.map((tech) => ({
-      id: Date.now() + Math.random(),
-      name: tech,
-      color: 'gray.800',
-    }));
+    // const newTechStacks = selectedTechStacks.map((tech) => ({
+    //   id: Date.now() + Math.random(),
+    //   name: tech,
+    //   color: 'gray.800',
+    // }));
 
-    navigate('/board', {
-      state: {
-        newTechStacks: newTechStacks,
-      },
-    });
+    try {
+      // 선택된 기술 스택을 서버에 저장
+      const payload = {
+        tags: selectedTechStacks,
+      };
+
+      console.log('대시보드에 추가할 기술 스택:', payload);
+
+      // POST /api/dashboards API 호출
+      const response = await api.post('/dashboards', payload);
+
+      console.log('대시보드 추가 성공:', response.data);
+      alert(`${selectedTechStacks.length}개의 기술 스택이 대시보드에 추가되었습니다!`);
+
+      // Board 페이지로 이동 (새로고침하여 최신 데이터 로드)
+      navigate('/board');
+    } catch (error) {
+      console.error('대시보드 생성 중 오류가 발생했습니다:', error);
+
+      // 401 Unauthorized 에러인 경우 로그인 페이지로 이동
+      if (error.response?.status === 401) {
+        console.log('인증이 만료되었습니다. 로그인 페이지로 이동합니다.');
+        localStorage.removeItem('accessToken');
+        navigate('/signin');
+        return;
+      }
+
+      alert('대시보드 생성 중 오류가 발생했습니다. 다시 시도해주세요.');
+    }
   };
 
-  // // SearchInput에서 Enter 키를 눌렀을 때도 검색이 실행되도록 수정
+  // SearchInput에서 Enter 키를 눌렀을 때도 검색이 실행되도록 수정
   // const handleSearchSubmit = (keyword) => {
   //   setSearchKeyword(keyword);
   //   handleSearch(); // 키워드 설정 후 바로 handleSearch 호출
