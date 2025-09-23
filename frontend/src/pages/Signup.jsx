@@ -6,6 +6,7 @@ import AuthInput from '../components/AuthInput';
 import Button from '../components/Button';
 import backgroundImage from '../assets/background.png';
 import logoWhite from '../assets/logo-white.png';
+import { toast } from 'react-toastify'; // ✅ 추가
 
 function Signup() {
   const navigate = useNavigate();
@@ -16,6 +17,13 @@ function Signup() {
   });
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
+
+  // ✅ 공통 토스트 옵션 (네가 준 디자인)
+  const toastOpts = {
+    style: { background: '#F4F7FB', color: '#36384C' },
+    progressStyle: { background: '#A3A5C1' },
+    position: 'top-center',
+  };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -38,10 +46,17 @@ function Signup() {
       };
       await axios.post('/members/register', payload);
       setSuccess(true);
-      alert('회원가입이 완료되었습니다!');
+
+      // ✅ alert → toast.success
+      toast.success('회원가입이 완료되었습니다!', toastOpts);
+
       navigate('/signin');
     } catch (err) {
-      setError('회원가입에 실패했습니다.');
+      // 서버에서 오는 에러 메시지가 있다면 사용하고, 없다면 기본 메시지 사용
+      const errorMessage = err.response?.data?.message || '회원가입에 실패했습니다. 입력 정보를 확인해주세요.';
+      setError(errorMessage);
+      // ✅ 실패 알림
+      toast.error(errorMessage, toastOpts);
     }
   };
 
@@ -182,6 +197,7 @@ function Signup() {
               {success && (
                 <Text color="green.300" fontSize="sm" textAlign="center">회원가입이 완료되었습니다!</Text>
               )}
+
               {/* Sign Up Button */}
               <Button
                 type="submit"

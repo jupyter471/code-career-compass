@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
-import { Box, Toaster } from '@chakra-ui/react';
+import { Box } from '@chakra-ui/react';
 import NavBar from './components/NavBar';
 import reactLogo from './assets/react.svg';
 import viteLogo from '/vite.svg';
 import './App.css';
 import Button from './components/Button.jsx';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 // 페이지들 (각 파일이 따로 있다면 거기서 임포트하세요)
 import Home from './pages/Home';
@@ -130,7 +132,20 @@ export default function App() {
     <>
       {/* ✅ 인증 페이지가 아닐 때만 NavBar 표시 */}
       {!isAuthPage && <NavBar />}
-      <Toaster />
+      {/* ✅ 전역 토스트 컨테이너: 한 번만 */}
+        <ToastContainer
+          position="top-center"
+          autoClose={3000}
+          newestOnTop
+          closeOnClick
+          pauseOnHover
+          bodyClassName={'toast-body'}
+          toastStyle={{
+            borderRadius: '12px',
+            border: '1px solid #e5e7eb',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.08)',
+          }}
+        />
 
       {/* ✅ 페이지 영역 */}
       <Routes>

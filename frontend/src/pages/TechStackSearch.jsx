@@ -8,6 +8,7 @@ import HierarchicalDropdown from '../components/HierarchicalDropdown';
 import TechChip from '../components/TechChip';
 import Loader from '../components/Loader';
 import api from '../api/axios';
+import { toast } from 'react-toastify'; // ✅ 추가
 
 export default function TechStackSearch() {
   const navigate = useNavigate();
@@ -18,11 +19,18 @@ export default function TechStackSearch() {
   const [selectedTechStacks, setSelectedTechStacks] = useState([]);
   const resultsRef = useRef(null);
 
+  // ✅ 공통 토스트 옵션 (네가 준 디자인 그대로)
+  const toastOpts = {
+    style: { background: '#F4F7FB', color: '#36384C' },
+    progressStyle: { background: '#A3A5C1' },
+    position: 'top-center',
+  };
+
   // 로그인 상태 확인
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
     if (!token) {
-      alert('기술 스택 검색을 이용하려면 로그인이 필요합니다.');
+      toast.warn('기술 스택 검색을 이용하려면 로그인이 필요합니다.', toastOpts);
       navigate('/signin');
       return;
     }
@@ -94,7 +102,7 @@ export default function TechStackSearch() {
   const handleSearch = async () => {
     // 최소한 하나의 필터는 선택해야 검색 가능
     if (selectedIndustry.length === 0 && selectedJob.length === 0) {
-      alert('산업/업종 또는 직무 중 하나 이상을 선택해주세요.');
+      toast.warn('산업/업종 또는 직무 중 하나 이상을 선택해주세요.', toastOpts);
       return;
     }
 
@@ -128,7 +136,7 @@ export default function TechStackSearch() {
     // 두 파라미터가 모두 생성되지 않았다면 API를 호출하지 않습니다.
     if (Object.keys(params).length === 0) {
       setIsLoading(false);
-      alert('유효한 산업/업종 또는 직무가 선택되지 않았습니다.');
+      toast.warn('유효한 산업/업종 또는 직무가 선택되지 않았습니다.', toastOpts);
       return;
     }
 
@@ -145,7 +153,7 @@ export default function TechStackSearch() {
       setSearchResults(tagNames);
     } catch (error) {
       console.error('Failed to fetch tech stacks:', error);
-      alert('기술 스택을 불러오는 데 실패했습니다.');
+      toast.error('기술 스택을 불러오는 데 실패했습니다.', toastOpts);
       setSearchResults([]);
     } finally {
       setIsLoading(false);
@@ -167,21 +175,13 @@ export default function TechStackSearch() {
 
   const handleCreateDashboard = async () => {
     if (selectedTechStacks.length === 0) {
-      alert('최소 하나의 기술 스택을 선택해주세요.');
+      toast.warn('최소 하나의 기술 스택을 선택해주세요.', toastOpts);
       return;
     }
 
-    // const newTechStacks = selectedTechStacks.map((tech) => ({
-    //   id: Date.now() + Math.random(),
-    //   name: tech,
-    //   color: 'gray.800',
-    // }));
-
     try {
       // 선택된 기술 스택을 서버에 저장
-      const payload = {
-        tags: selectedTechStacks,
-      };
+      const payload = { tags: selectedTechStacks };
 
       console.log('대시보드에 추가할 기술 스택:', payload);
 
@@ -189,7 +189,7 @@ export default function TechStackSearch() {
       const response = await api.post('/dashboards', payload);
 
       console.log('대시보드 추가 성공:', response.data);
-      alert(`${selectedTechStacks.length}개의 기술 스택이 대시보드에 추가되었습니다!`);
+      toast.success(`${selectedTechStacks.length}개의 기술 스택이 대시보드에 추가되었습니다!`, toastOpts);
 
       // Board 페이지로 이동 (새로고침하여 최신 데이터 로드)
       navigate('/board');
@@ -200,11 +200,12 @@ export default function TechStackSearch() {
       if (error.response?.status === 401) {
         console.log('인증이 만료되었습니다. 로그인 페이지로 이동합니다.');
         localStorage.removeItem('accessToken');
+        toast.info('세션이 만료되었습니다. 다시 로그인해주세요.', toastOpts);
         navigate('/signin');
         return;
       }
 
-      alert('대시보드 생성 중 오류가 발생했습니다. 다시 시도해주세요.');
+      toast.error('대시보드 생성 중 오류가 발생했습니다. 다시 시도해주세요.', toastOpts);
     }
   };
 
