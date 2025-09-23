@@ -5,10 +5,19 @@ import Card from '../components/Card';
 import TechStackCard from '../components/TechStackCard';
 import Loader from '../components/Loader';
 import axios from '../api/axios';
+// ✅ 새 파일 없이, 현재 페이지에서만 토스트 사용
+import { toast } from 'react-toastify';
 
 export default function Board() {
   const navigate = useNavigate();
   const location = useLocation();
+
+  // 공통 토스트 옵션 (네가 준 디자인 그대로)
+  const toastOpts = {
+    style: { background: '#F4F7FB', color: '#36384C' },
+    progressStyle: { background: '#A3A5C1' },
+    position: 'top-center',
+  };
 
   // 상태 관리
   const [techStacks, setTechStacks] = useState([]);
@@ -30,6 +39,7 @@ export default function Board() {
       }
     } catch (error) {
       console.error('사용자 정보를 가져오는데 실패했습니다:', error);
+      toast.error('사용자 정보를 불러오지 못했습니다.', toastOpts);
     }
   };
 
@@ -73,11 +83,17 @@ export default function Board() {
           localStorage.removeItem('accessToken');
           setTechStacks([]);
           setIsLoading(false);
+
+          // 안내 토스트
+          toast.info('세션이 만료되었습니다. 다시 로그인해주세요.', toastOpts);
           return;
         }
 
         setError('기술 스택을 불러오는데 실패했습니다.');
         setIsLoading(false);
+
+        // 오류 토스트
+        toast.error('기술 스택을 불러오지 못했습니다.', toastOpts);
       }
     };
 
@@ -96,9 +112,10 @@ export default function Board() {
         return [...prev, ...newTechs];
       });
 
-      // 성공 메시지 표시
-      console.log(
-        `기술 스택이 추가되었습니다! ${location.state.newTechStacks.length}개의 기술 스택이 대시보드에 추가되었습니다.`,
+      // ✅ 성공 토스트 (네 디자인)
+      toast.success(
+        `${location.state.newTechStacks.length}개의 기술 카드가 추가되었습니다.`,
+        toastOpts,
       );
 
       // state 초기화 (뒤로가기 시 중복 추가 방지)
@@ -110,7 +127,8 @@ export default function Board() {
     // 로그인 상태 확인
     const token = localStorage.getItem('accessToken');
     if (!token) {
-      alert('기술 스택을 추가하려면 로그인이 필요합니다.');
+      // ✅ alert → warn 토스트 (네 디자인)
+      toast.warn('로그인이 필요한 기능입니다', toastOpts);
       navigate('/signin');
       return;
     }
@@ -119,8 +137,8 @@ export default function Board() {
   };
 
   const handleTechCardClick = (techStack) => {
-    console.log(`${techStack.name} 카드 클릭됨`);
-    // 기술 스택 세부 페이지로 이동
+    // 필요하면 클릭 안내 토스트도 동일 스타일로 사용 가능
+    // toast.info(`${techStack.name} 페이지로 이동합니다.`, toastOpts);
     navigate(`/stacks/${techStack.name.toLowerCase()}`);
   };
 
@@ -203,29 +221,29 @@ export default function Board() {
               }}
               transition="all 0.2s ease"
             >
-              <VStack spacing={4} align="center">
+              <VStack spacing={2} align="center">
                 {/* 플러스 아이콘 */}
                 <Box
-                  width="60px"
-                  height="60px"
+                  width="40px"
+                  height="40px"
                   borderRadius="full"
-                  bg="gray.800"
+                  bg="primary.10"
                   display="flex"
                   alignItems="center"
                   justifyContent="center"
-                  fontSize="24px"
-                  color="white"
+                  fontSize="20px"
+                  color="font.offWhite"
                   fontWeight="bold"
                 >
                   +
                 </Box>
 
                 {/* 텍스트 */}
-                <VStack spacing={1} align="center">
-                  <Text fontSize="lg" fontWeight="600" color="gray.700">
+                <VStack spacing={0} align="center">
+                  <Text fontSize="sm" fontWeight="600" color="gray.700" mb={-2}>
                     기술 카드
                   </Text>
-                  <Text fontSize="lg" fontWeight="600" color="gray.700">
+                  <Text fontSize="sm" fontWeight="600" color="gray.700">
                     추가하기
                   </Text>
                 </VStack>
