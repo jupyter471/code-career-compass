@@ -3,6 +3,7 @@ import { Box, VStack, HStack, Text, Heading, SimpleGrid, Button } from '@chakra-
 import { useParams, useNavigate } from 'react-router-dom';
 import Card from '../components/Card';
 import axios from '../api/axios';
+import Loader from '../components/Loader'; // Loader 컴포넌트 import
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -301,8 +302,17 @@ export default function TechDetail() {
 
   if (isLoading) {
     return (
-      <Box p={8} maxW="1200px" mx="auto" minH="100vh">
-        <Text>로딩 중...</Text>
+      <Box
+        p={8}
+        maxW="1200px"
+        mx="auto"
+        minH="80vh"
+        display="flex"
+        alignItems="flex-start" // flex-start로 변경하여 위로 붙입니다.
+        justifyContent="center" // 가로 중앙 정렬을 위해 추가합니다.
+        pt="5vh" // 위에서부터 원하는 만큼의 여백을 줍니다.
+      >
+        <Loader fullscreen={false} text="기술 상세 정보를 불러오는 중..." />
       </Box>
     );
   }

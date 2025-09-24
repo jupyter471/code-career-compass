@@ -460,9 +460,9 @@ export default function Trend() {
   const boardRef = useRef(null);
   const [rect, setRect] = useState({ w: 0, h: 0 });
 
-  const cloudPadding = useBreakpointValue({ base: 16, md: 24, lg: 32 }) ?? 24;
-  const minFont = useBreakpointValue({ base: 12, md: 16 }) ?? 12;
-  const maxFont = useBreakpointValue({ base: 80, md: 120 }) ?? 120;
+  const cloudPadding = useBreakpointValue({ base: 13, md: 20, lg: 32 }) ?? 20;
+  const minFont = useBreakpointValue({ base: 16, md: 20 }) ?? 14;
+  const maxFont = useBreakpointValue({ base: 104, md: 141 }) ?? 141;
 
   // 👈 Board 크기 측정을 위한 useEffect
   useEffect(() => {
