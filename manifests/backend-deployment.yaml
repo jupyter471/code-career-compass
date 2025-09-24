@@ -69,3 +69,18 @@ spec:
             value: /api/v3/api-docs
           - name: SPRINGDOC_SWAGGER_UI_URL
             value: /api/v3/api-docs
+          - name: OPENAI_BASE_URL
+            valueFrom:
+              secretKeyRef:
+                name: openai-secret # 1단계에서 만든 Secret 이름
+                key: base-url      # Secret에 정의한 키
+          - name: OPENAI_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: openai-secret
+                key: api-key
+          - name: OPENAI_MODEL
+            valueFrom:
+              secretKeyRef:
+                name: openai-secret
+                key: model
