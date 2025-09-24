@@ -234,13 +234,7 @@ function WordCloud({
       };
 
       const ringStep = Math.max(16, Math.round(Math.min(width, height) * RING));
-      // 단어 배치 탐색 반경(maxR)이 보드 전체를 커버하도록 수정합니다.
-      const maxR = Math.max(
-        Math.hypot(cx, cy),
-        Math.hypot(width - cx, cy),
-        Math.hypot(cx, height - cy),
-        Math.hypot(width - cx, height - cy)
-      );
+      const maxR = Math.sqrt(cx * cx + cy * cy);
 
       for (let idx = 0; idx < relSized.length; idx++) {
         const d = relSized[idx];
@@ -259,8 +253,8 @@ function WordCloud({
             const y = Math.round(cy + r * Math.sin(theta) - h / 2);
             const box = { x: x - pad, y: y - pad, w: w + pad * 2, h: h + pad * 2 };
             if (box.x < 0 || box.y < 0 || box.x + box.w > width || box.y + box.h > height) continue;
-            if (!noOverlap(box)) continue;            
-            qt.insert(box);
+            if (!noOverlap(box)) continue;
+            QT.prototype.insert.call(qt, box);
             placed = { x: box.x + pad, y: box.y + pad, w, h, fs };
             break;
           }
@@ -467,9 +461,8 @@ export default function Trend() {
   const [rect, setRect] = useState({ w: 0, h: 0 });
 
   const cloudPadding = useBreakpointValue({ base: 16, md: 24, lg: 32 }) ?? 24;
-  // 글자 크기를 전반적으로 키우기 위해 최소/최대 폰트 크기를 늘립니다.
-  const minFont = useBreakpointValue({ base: 16, md: 20 }) ?? 16;
-  const maxFont = useBreakpointValue({ base: 100, md: 160 }) ?? 100;
+  const minFont = useBreakpointValue({ base: 12, md: 16 }) ?? 12;
+  const maxFont = useBreakpointValue({ base: 80, md: 120 }) ?? 120;
 
   // 👈 Board 크기 측정을 위한 useEffect
   useEffect(() => {
