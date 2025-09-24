@@ -35,7 +35,10 @@ export default function Board() {
       // 임시로 localStorage에서 사용자 정보 가져오기 (로그인 시 저장했다고 가정)
       const savedUserInfo = localStorage.getItem('userInfo');
       if (savedUserInfo) {
-        setUserInfo(JSON.parse(savedUserInfo));
+        const parsedUserInfo = JSON.parse(savedUserInfo);
+        // ✅ console.log로 localStorage에서 가져온 userInfo 객체 확인
+        console.log('localStorage에서 가져온 사용자 정보:', parsedUserInfo);
+        setUserInfo(parsedUserInfo);
       }
     } catch (error) {
       console.error('사용자 정보를 가져오는데 실패했습니다:', error);
