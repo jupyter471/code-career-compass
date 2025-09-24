@@ -1,8 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import ReactDOM from 'react-dom';
-// 1. 설정된 axios 인스턴스를 import 합니다.
-// (제공해주신 axios.js 파일의 상대 경로에 맞게 수정해주세요.)
-import axios from '../api/axios';
+import axios from '../api/axios'; // 설정된 axios 인스턴스 import
 
 // 컴포넌트의 모든 스타일을 인라인으로 관리하기 위한 객체
 const styles = {
@@ -139,9 +137,6 @@ const SelectToTranslate = ({ children }) => {
     }
   };
 
-  // ==================================================================
-  // ✨ 여기가 수정된 부분입니다 ✨
-  // ==================================================================
   const handleTranslate = async () => {
     if (!selectedText) return;
 
@@ -150,35 +145,14 @@ const SelectToTranslate = ({ children }) => {
     setTranslatedText('');
 
     try {
-      // Spring 백엔드의 /api/translate 엔드포인트로 요청을 보냅니다.
-      // const response = await axios.post('/translate', {
-      //   text: selectedText, // Spring DTO 형식에 맞게 'text' 필드로 전송
-      // });
-      const response = await fetch('http://localhost:8080/api/translate', {
-        method: 'POST',
-        headers: {
-          // 보내는 데이터가 JSON 형식임을 명시
-          'Content-Type': 'application/json',
-        },
-        // JavaScript 객체를 JSON 문자열로 변환하여 body에 담아 전송
-        body: JSON.stringify({
-          text: selectedText,
-        }),
+      // 1. axios.post를 사용하여 백엔드 엔드포인트(/api/translate)로 요청을 보냅니다.
+      const response = await axios.post('/translate', {
+        text: selectedText, // Spring DTO의 'text' 필드에 맞게 데이터 전송
       });
 
-      // 응답이 성공적이지 않은 경우 (e.g., 4xx, 5xx 에러)
-      if (!response.ok) {
-        // 서버에서 보낸 에러 메시지를 파싱 시도
-        const errorData = await response.json().catch(() => ({ message: '서버 응답 오류' }));
-        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-      }
+      // 2. axios의 응답 데이터는 response.data 안에 있습니다.
+      const translation = response.data?.translatedText;
 
-      // 응답 본문을 JSON으로 파싱
-      const data = await response.json();
-
-      // 백엔드 응답(TranslateResponseDto)에서 번역된 텍스트를 추출합니다.
-      // const translation = response.data?.translatedText;
-      const translation = data?.translatedText;
       if (translation) {
         setTranslatedText(translation.trim());
       } else {
@@ -188,8 +162,9 @@ const SelectToTranslate = ({ children }) => {
 
     } catch (err) {
       console.error('Translation error:', err);
-      // axios 에러 객체에서 더 구체적인 에러 메시지를 가져올 수 있습니다.
-      const errorMessage = err.response?.data?.message || '번역 중 오류가 발생했습니다.';
+      // 3. axios 에러 발생 시, 서버에서 보낸 에러 메시지(err.response.data.message)나
+      // 네트워크 에러 메시지(err.message)를 표시합니다.
+      const errorMessage = err.response?.data?.message || err.message || '번역 중 오류가 발생했습니다.';
       setError(errorMessage);
     } finally {
       setIsLoading(false);
