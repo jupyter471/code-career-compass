@@ -45,6 +45,14 @@ function Signup() {
         email: formData.email,
       };
       await axios.post('/members/register', payload);
+
+      // 회원가입 시 닉네임을 localStorage에 임시 저장
+      const tempUserInfo = {
+        nickname: formData.nickname,
+      };
+      localStorage.setItem('tempUserInfo', JSON.stringify(tempUserInfo));
+      console.log('회원가입 시 저장된 닉네임:', formData.nickname); // 디버깅용
+
       setSuccess(true);
 
       // ✅ alert → toast.success
@@ -53,7 +61,8 @@ function Signup() {
       navigate('/signin');
     } catch (err) {
       // 서버에서 오는 에러 메시지가 있다면 사용하고, 없다면 기본 메시지 사용
-      const errorMessage = err.response?.data?.message || '회원가입에 실패했습니다. 입력 정보를 확인해주세요.';
+      const errorMessage =
+        err.response?.data?.message || '회원가입에 실패했습니다. 입력 정보를 확인해주세요.';
       setError(errorMessage);
       // ✅ 실패 알림
       toast.error(errorMessage, toastOpts);
@@ -192,10 +201,14 @@ function Signup() {
 
               {/* 에러/성공 메시지 */}
               {error && (
-                <Text color="red.300" fontSize="sm" textAlign="center">{error}</Text>
+                <Text color="red.300" fontSize="sm" textAlign="center">
+                  {error}
+                </Text>
               )}
               {success && (
-                <Text color="green.300" fontSize="sm" textAlign="center">회원가입이 완료되었습니다!</Text>
+                <Text color="green.300" fontSize="sm" textAlign="center">
+                  회원가입이 완료되었습니다!
+                </Text>
               )}
 
               {/* Sign Up Button */}
