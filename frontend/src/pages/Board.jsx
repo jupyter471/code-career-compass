@@ -32,17 +32,25 @@ export default function Board() {
       // const response = await axios.get('/members/me');
       // setUserInfo({ nickname: response.data.nickname });
 
-      // 임시로 localStorage에서 사용자 정보 가져오기 (로그인 시 저장했다고 가정)
+      // localStorage에서 사용자 정보 가져오기
       const savedUserInfo = localStorage.getItem('userInfo');
       if (savedUserInfo) {
         const parsedUserInfo = JSON.parse(savedUserInfo);
-        // ✅ console.log로 localStorage에서 가져온 userInfo 객체 확인
-        console.log('localStorage에서 가져온 사용자 정보:', parsedUserInfo);
-        setUserInfo(parsedUserInfo);
+        console.log('저장된 사용자 정보:', parsedUserInfo); // 디버깅용
+
+        // 닉네임이 있으면 사용, 없으면 기본값 사용
+        const displayName = parsedUserInfo.nickname || '사용자';
+        setUserInfo({ nickname: displayName });
+      } else {
+        // localStorage에 정보가 없으면 기본값 사용
+        console.log('localStorage에 사용자 정보가 없습니다.'); // 디버깅용
+        setUserInfo({ nickname: '사용자' });
       }
     } catch (error) {
       console.error('사용자 정보를 가져오는데 실패했습니다:', error);
       toast.error('사용자 정보를 불러오지 못했습니다.', toastOpts);
+      // 에러 발생 시 기본값 설정
+      setUserInfo({ nickname: '사용자' });
     }
   };
 
