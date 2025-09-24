@@ -1,6 +1,8 @@
 package com.ssafy.compass.controller;
 
+import com.ssafy.compass.controller.dto.RecommendResponseDto;
 import com.ssafy.compass.controller.dto.response.TagResponse;
+import com.ssafy.compass.service.AIService;
 import com.ssafy.compass.service.TagService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,13 +17,17 @@ import java.util.List;
 @RequiredArgsConstructor
 public class TagController {
 
-    //TODO 요청기반 태그 키워크 리스트 반환
-
     private final TagService tagService;
+    private final AIService aiService;
+    @GetMapping("/ai")
+    public ResponseEntity<List<RecommendResponseDto>> getAI() {
+        return ResponseEntity.ok().body(aiService.completion("Java"));
+
+    }
+
 
     @GetMapping
     public ResponseEntity<TagResponse> getTag(@RequestParam("industry-code") int industryCode, @RequestParam("job") List<String> job) {
         return ResponseEntity.ok().body(tagService.getJobKeyword(job));
     }
-
 }
