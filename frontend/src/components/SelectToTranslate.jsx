@@ -1,10 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import ReactDOM from 'react-dom';
-
-// ==================================================================
-// 중요: 여기에 gms.ssafy.io API 프록시를 위한 키를 입력하세요.
-const GMS_KEY = 'YOUR_GMS_KEY_HERE';
-// ==================================================================
+// 1. 설정된 axios 인스턴스를 import 합니다.
+// (제공해주신 axios.js 파일의 상대 경로에 맞게 수정해주세요.)
+import axios from '../api/axios';
 
 // 컴포넌트의 모든 스타일을 인라인으로 관리하기 위한 객체
 const styles = {
@@ -99,7 +97,6 @@ const SelectToTranslate = ({ children }) => {
   const [showPopover, setShowPopover] = useState(false);
   const popoverRef = useRef(null);
 
-  // 컴포넌트가 마운트될 때 애니메이션 스타일을 head에 추가
   useEffect(() => {
     const styleTag = document.createElement('style');
     styleTag.innerHTML = animationStyle;
@@ -110,7 +107,6 @@ const SelectToTranslate = ({ children }) => {
     };
   }, []);
 
-  // "바깥 클릭" 기능을 위한 useEffect
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (popoverRef.current && !popoverRef.current.contains(event.target)) {
@@ -143,6 +139,9 @@ const SelectToTranslate = ({ children }) => {
     }
   };
 
+  // ==================================================================
+  // ✨ 여기가 수정된 부분입니다 ✨
+  // ==================================================================
   const handleTranslate = async () => {
     if (!selectedText) return;
 
@@ -151,54 +150,47 @@ const SelectToTranslate = ({ children }) => {
     setTranslatedText('');
 
     try {
-      // 1. curl 예제에 맞는 전체 엔드포인트 URL 구성
-      const endpoint = `https://gms.ssafy.io/gmsapi/generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${GMS_KEY}`;
-
-      const response = await fetch(endpoint, {
+      // Spring 백엔드의 /api/translate 엔드포인트로 요청을 보냅니다.
+      // const response = await axios.post('/translate', {
+      //   text: selectedText, // Spring DTO 형식에 맞게 'text' 필드로 전송
+      // });
+      const response = await fetch('http://localhost:8080/api/translate', {
         method: 'POST',
         headers: {
+          // 보내는 데이터가 JSON 형식임을 명시
           'Content-Type': 'application/json',
         },
-        // 2. curl 예제와 동일한 중첩된 body 구조 사용
+        // JavaScript 객체를 JSON 문자열로 변환하여 body에 담아 전송
         body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  // 번역을 위한 프롬프트 추가
-                  text: `Translate the following English text to Korean. Provide only the translated Korean text, without any additional explanations or prefixes.\n\nEnglish Text: "${selectedText}"`,
-                },
-              ],
-            },
-          ],
+          text: selectedText,
         }),
       });
 
+      // 응답이 성공적이지 않은 경우 (e.g., 4xx, 5xx 에러)
       if (!response.ok) {
-        const errorData = await response.text();
-        throw new Error(`API 요청 실패: ${response.status} - ${errorData}`);
+        // 서버에서 보낸 에러 메시지를 파싱 시도
+        const errorData = await response.json().catch(() => ({ message: '서버 응답 오류' }));
+        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
       }
 
+      // 응답 본문을 JSON으로 파싱
       const data = await response.json();
 
-      // 3. Google Gemini API 표준 응답 형식에 맞춰 결과 파싱
-      const translation = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-
+      // 백엔드 응답(TranslateResponseDto)에서 번역된 텍스트를 추출합니다.
+      // const translation = response.data?.translatedText;
+      const translation = data?.translatedText;
       if (translation) {
-        setTranslatedText(translation);
+        setTranslatedText(translation.trim());
       } else {
-        console.error("Unexpected API response structure:", data);
+        console.error("Unexpected API response structure:", response.data);
         throw new Error('API 응답 형식이 올바르지 않습니다.');
       }
 
     } catch (err) {
       console.error('Translation error:', err);
-      // CORS 에러는 보통 'Failed to fetch'로 잡히므로, 안내 메시지 추가
-      if (err.message.includes('Failed to fetch')) {
-        setError('요청 실패. 서버 CORS 정책 또는 네트워크를 확인해주세요.');
-      } else {
-        setError('번역 중 오류가 발생했습니다.');
-      }
+      // axios 에러 객체에서 더 구체적인 에러 메시지를 가져올 수 있습니다.
+      const errorMessage = err.response?.data?.message || '번역 중 오류가 발생했습니다.';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
