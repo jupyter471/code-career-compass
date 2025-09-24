@@ -89,4 +89,41 @@ public class AIService {
         return null;
     }
 
+    public String translate(String textToTranslate) {
+        // React 코드에 있던 시스템 프롬프트를 그대로 가져옵니다.
+        String systemPrompt = "You are an expert translator. Translate the given English text to Korean. Provide only the translated Korean text, without any additional explanations.";
+
+        Map<String, Object> body = Map.of(
+                "model", model, // application.properties (or yml) 에 설정된 모델 사용
+                "messages", List.of(
+                        Map.of("role", "system", "content", systemPrompt),
+                        Map.of("role", "user", "content", textToTranslate)
+                )
+        );
+
+        try {
+            String json = om.writeValueAsString(body);
+
+            String rawResponse = rs.post()
+                    .uri("/chat/completions")
+                    .body(json)
+                    .retrieve() // exchange 대신 retrieve()를 사용하면 더 간결합니다.
+                    .body(String.class);
+
+            // 응답에서 번역된 텍스트만 추출
+            JsonNode root = om.readTree(rawResponse);
+            String translatedContent = root.path("choices").path(0).path("message").path("content").asText();
+
+            if (translatedContent.isEmpty()) {
+                throw new RuntimeException("AI did not return a valid translation.");
+            }
+
+            return translatedContent;
+
+        } catch (Exception e) {
+            // 실제 프로덕션에서는 로깅 라이브러리를 사용하는 것이 좋습니다. (e.g., SLF4J)
+            System.err.println("AI translation failed: " + e.getMessage());
+            throw new RuntimeException("AI translation failed", e);
+        }
+    }
 }
