@@ -44,15 +44,35 @@ function SignIn() {
         password: formData.password,
       };
       const res = await axios.post('/members/login', payload);
-      const { accessToken, nickname } = res.data;
+      console.log('로그인 API 응답 전체:', res.data); // 디버깅용
+      console.log('응답에서 nickname 필드:', res.data.nickname); // 디버깅용
+      console.log('응답에서 name 필드:', res.data.name); // 디버깅용
+
+      const { accessToken, nickname, name } = res.data;
 
       if (accessToken) {
         localStorage.setItem('accessToken', accessToken);
 
-        // 사용자 정보 저장 (닉네임이 있으면 저장, 없으면 이메일 사용)
+        // 임시 저장된 닉네임 확인 (회원가입 시 저장된 닉네임 우선 사용)
+        const tempUserInfo = localStorage.getItem('tempUserInfo');
+        console.log('임시 저장된 사용자 정보:', tempUserInfo); // 디버깅용
+
+        let finalNickname = nickname || name || formData.email.split('@')[0];
+
+        if (tempUserInfo) {
+          const tempInfo = JSON.parse(tempUserInfo);
+          console.log('파싱된 임시 정보:', tempInfo); // 디버깅용
+          finalNickname = tempInfo.nickname || finalNickname;
+          console.log('최종 선택된 닉네임:', finalNickname); // 디버깅용
+          // 임시 정보 사용 후 삭제
+          localStorage.removeItem('tempUserInfo');
+        }
+
+        // 사용자 정보 저장
         const userInfo = {
-          nickname: nickname || formData.email.split('@')[0],
+          nickname: finalNickname,
         };
+        console.log('저장할 사용자 정보:', userInfo); // 디버깅용
         localStorage.setItem('userInfo', JSON.stringify(userInfo));
 
         setSuccess(true);
@@ -68,7 +88,8 @@ function SignIn() {
       }
     } catch (err) {
       // 서버에서 오는 에러 메시지가 있다면 사용하고, 없다면 기본 메시지 사용
-      const errorMessage = err.response?.data?.message || '로그인에 실패했습니다. 입력 정보를 확인해주세요.';
+      const errorMessage =
+        err.response?.data?.message || '로그인에 실패했습니다. 입력 정보를 확인해주세요.';
       setError(errorMessage);
       // ✅ 실패 토스트
       toast.error(errorMessage, toastOpts);
