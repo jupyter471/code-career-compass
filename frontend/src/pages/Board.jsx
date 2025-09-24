@@ -197,7 +197,7 @@ export default function Board() {
           <Box height="1px" bg="gray.200" my={4} />
 
           {/* 기술 카드 추가하기 (중앙 배치) */}
-          <Box display="flex" justifyContent="center" alignItems="center" minH="400px">
+          <Box display="flex" justifyContent="center" alignItems="center" minH="150px">
             <Card
               variant="outlined"
               isClickable
