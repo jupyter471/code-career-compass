@@ -59,7 +59,6 @@ public class AIService {
             // content 추출
             JsonNode root = om.readTree(raw);
             String content = root.path("choices").path(0).path("message").path("content").asText();
-            System.out.println(content);
             // JSON → DTO 파싱 (혹시 텍스트 섞이면 배열만 추출해 재시도)
             try {
                 return om.readValue(content, new TypeReference<List<RecommendResponseDto>>() {
