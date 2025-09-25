@@ -166,7 +166,21 @@ function WordCloud({
 
   // 레이아웃 계산(이진 탐색 + 링 배치)
   const layout = useMemo(() => {
-    if (!width || !height || !relSized.length) return [];
+    console.log('WordCloud layout 계산 시작:', {
+      width,
+      height,
+      relSizedLength: relSized.length,
+      itemsLength: items.length,
+    });
+
+    if (!width || !height || !relSized.length) {
+      console.log('WordCloud layout 조건 실패:', {
+        width,
+        height,
+        relSizedLength: relSized.length,
+      });
+      return [];
+    }
 
     class QT {
       // (간단 버전)
@@ -281,12 +295,20 @@ function WordCloud({
     }
     const placed = best ?? placeAllWithScale(lo) ?? [];
 
-    return relSized.map((d, i) => ({
+    const result = relSized.map((d, i) => ({
       ...d,
       _layout: placed[i]
         ? { x: placed[i].x, y: placed[i].y, w: placed[i].w, h: placed[i].h, fontSize: placed[i].fs }
         : null,
     }));
+
+    console.log('WordCloud layout 계산 완료:', {
+      placedCount: placed.length,
+      resultCount: result.length,
+      withLayoutCount: result.filter((item) => item._layout).length,
+    });
+
+    return result;
   }, [relSized, width, height, minFont, maxFont]);
 
   /* ---------- 툴팁/리더라인 위치 계산: 보드 내부로 플립 + 클램프 ---------- */
@@ -461,18 +483,27 @@ export default function Trend() {
   const [rect, setRect] = useState({ w: 0, h: 0 });
 
   const cloudPadding = useBreakpointValue({ base: 13, md: 20, lg: 32 }) ?? 20;
-  const minFont = useBreakpointValue({ base: 16, md: 20 }) ?? 14;
-  const maxFont = useBreakpointValue({ base: 104, md: 141 }) ?? 141;
+  const minFont = useBreakpointValue({ base: 12, md: 16 }) ?? 12;
+  const maxFont = useBreakpointValue({ base: 80, md: 120 }) ?? 120;
 
   // 👈 Board 크기 측정을 위한 useEffect
   useEffect(() => {
-    if (!boardRef.current) return;
+    if (!boardRef.current) {
+      console.log('boardRef.current가 없습니다');
+      return;
+    }
     const ro = new ResizeObserver(([e]) => {
       const r = e.contentRect;
-      setRect({ w: Math.round(r.width), h: Math.round(r.height) });
+      const newRect = { w: Math.round(r.width), h: Math.round(r.height) };
+      console.log('ResizeObserver 측정:', newRect);
+      setRect(newRect);
     });
     ro.observe(boardRef.current);
-    return () => ro.disconnect();
+    console.log('ResizeObserver 시작됨');
+    return () => {
+      console.log('ResizeObserver 정리됨');
+      ro.disconnect();
+    };
   }, []);
 
   // 👈 API 연동을 위한 useEffect
@@ -559,6 +590,19 @@ export default function Trend() {
         </Box>
 
         {/* 👈 로딩 및 데이터 상태에 따른 조건부 렌더링 */}
+        {(() => {
+          console.log('워드클라우드 렌더링 조건 체크:', {
+            isLoading,
+            rectW: rect.w,
+            rectH: rect.h,
+            trendDataLength: trendData.length,
+            cloudPadding,
+            calculatedWidth: Math.max(0, rect.w - cloudPadding * 2),
+            calculatedHeight: Math.max(0, rect.h - cloudPadding * 2),
+            shouldRender: !!rect.w && !!rect.h && trendData.length > 0,
+          });
+          return null;
+        })()}
         {isLoading ? (
           <Box
             position="absolute"
@@ -584,6 +628,16 @@ export default function Trend() {
               height={Math.max(0, rect.h - cloudPadding * 2)}
               minFont={minFont}
               maxFont={maxFont}
+              onRender={() => {
+                console.log('WordCloud 렌더링 완료!', {
+                  itemsCount: trendData.length,
+                  width: Math.max(0, rect.w - cloudPadding * 2),
+                  height: Math.max(0, rect.h - cloudPadding * 2),
+                  minFont,
+                  maxFont,
+                  firstItem: trendData[0],
+                });
+              }}
             />
           </Box>
         ) : (
