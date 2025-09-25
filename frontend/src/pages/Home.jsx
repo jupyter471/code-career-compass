@@ -102,7 +102,7 @@ export default function Home() {
           </MotionHeading>
 
           <MotionText variants={item} fontSize={{ base: "md", md: "xl" }} opacity={0.95} mb={4}>
-            요즘 가장 IT 트렌드를 확인하고<br />
+            요즘 가장 핫한 IT 트렌드를 확인하고<br />
             취업을 위한 기술 스택을 학습하세요
           </MotionText>
 

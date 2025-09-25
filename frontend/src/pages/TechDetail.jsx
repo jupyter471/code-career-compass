@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Box, VStack, HStack, Text, Heading, SimpleGrid, Button } from '@chakra-ui/react';
+import {
+  Box,
+  VStack,
+  HStack,
+  Text,
+  Heading,
+  SimpleGrid,
+  Button,
+  Icon,
+} from '@chakra-ui/react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Card from '../components/Card';
 import axios from '../api/axios';
@@ -16,6 +25,7 @@ import {
   Filler,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
+import { FaLanguage } from 'react-icons/fa'; // 번역 아이콘 import
 import SelectToTranslate from '../components/SelectToTranslate'; // 번역 컴포넌트 import
 
 // Chart.js 등록
@@ -347,11 +357,11 @@ export default function TechDetail() {
             <Card
               bg="#FEFEFE"
               size="lg"
-              height="100%"
+              height="400px" // 고정 높이 설정
               flex="2"
               shadow="0 4px 16px rgba(0, 0, 0, 0.15)"
             >
-              <VStack spacing={4} align="stretch" height="100%">
+              <VStack spacing={4} align="stretch" height="100%" flex="1">
                 <HStack spacing={2} align="center">
                   <Text fontSize="2xl" fontWeight="600" color="red.500">
                     ↗
@@ -403,11 +413,11 @@ export default function TechDetail() {
               bg="#FEFEFE"
               variant="unstyled"
               size="lg"
-              height="100%"
+              height="400px" // 고정 높이 설정
               flex="1"
               shadow="0 4px 16px rgba(0, 0, 0, 0.15)"
             >
-              <VStack spacing={4} align="stretch" height="100%">
+              <VStack spacing={4} align="stretch" height="100%" flex="1">
                 <HStack spacing={2} align="center">
                   <Text fontSize="2xl" fontWeight="600" color="red.500">
                     🚀
@@ -424,14 +434,14 @@ export default function TechDetail() {
                   display="flex"
                   alignItems="flex-end"
                   justifyContent="center"
-                  height="300px"
+                  height="320px"
                 >
                   <HStack spacing={8} align="flex-end" height="100%">
                     {techData.trace.map((tech, index) => {
                       const heights = [150, 200, 250];
                       const colors = ['purple.200', 'purple.400', 'purple.600'];
                       return (
-                        <VStack key={index} spacing={4} align="center" height="300%">
+                        <VStack key={index} spacing={4} align="center" height="100%">
                           <Box
                             position="relative"
                             width="120px"
@@ -500,6 +510,35 @@ export default function TechDetail() {
               <Text textAlign="start" fontSize="lg" color="gray.600">
                 {techData.name} 관련 스택오버플로우 인기 게시글
               </Text>
+
+              {/* 번역 기능 안내 UI */}
+              <HStack
+                bg="primary.50"
+                p={4}
+                borderRadius="lg"
+                border="1px solid"
+                borderColor="font.purpleGray"
+                spacing={4}
+                align="center"
+                transition="all 0.2s ease-in-out"
+                _hover={{
+                  bg: 'primary.100',
+                  borderColor: 'primary.400',
+                  transform: 'translateY(-2px)',
+                }}
+              >
+                
+                <VStack align="flex-start" spacing={0}>
+                  <Icon as={FaLanguage} boxSize={6} color="primary.500" />
+                  <Text fontWeight="600" color="primary.800">
+                    드래그하여 바로 번역해보세요!
+                  </Text>
+                  <Text fontSize="sm" color="primary.700">
+                    본문 내용을 마우스로 드래그하면 간편하게 번역 결과를 확인할 수 있습니다.
+                  </Text>
+                </VStack>
+              </HStack>
+
               <VStack spacing={12} align="stretch">
                 {techData.popularPost && (
                   <Card bg="#FEFEFE" size="md">
