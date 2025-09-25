@@ -505,7 +505,7 @@ export default function TechDetail() {
                   <Card bg="#FEFEFE" size="md">
                     <VStack spacing={5} align="stretch">
                       <Heading size="xl" fontWeight="600" color="gray.800" textAlign="start">
-                        {techData.popularPost.title}
+                        <SelectToTranslate>{techData.popularPost.title}</SelectToTranslate>
                       </Heading>
                       <VStack align="stretch" spacing={3}>
                         {renderFormattedText(parseStackOverflowHTML(techData.popularPost.body))}
