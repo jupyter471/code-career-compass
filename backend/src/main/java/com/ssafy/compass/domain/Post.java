@@ -12,7 +12,7 @@ public class Post {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private long id;
 
-    private long acceptedAnswerId;
+    private Long acceptedAnswerId;
 
     private LocalDateTime createdDate;
 

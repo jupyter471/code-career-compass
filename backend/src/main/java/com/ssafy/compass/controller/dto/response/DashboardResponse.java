@@ -64,6 +64,8 @@ public class DashboardResponse {
         private int score;
 
         public static PopularAnswer from(Answer answer) {
+            if (answer == null) return null;
+
             return new PopularAnswer(
                     answer.getId(),
                     answer.getCreatedDate(),
