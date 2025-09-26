@@ -9,6 +9,7 @@ import com.ssafy.compass.global.exception.ExceptionCode;
 import com.ssafy.compass.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,7 +53,9 @@ public class DashboardService {
         return responses;
     }
     @Transactional
+    @Cacheable(value = "dashboard", key = "#tagId")
     public DashboardResponse getDashboard(long tagId) {
+        log.info("캐시되지 않은 태그 조회 : {}", tagId);
         Tag tag = tagRepository.findById(tagId)
                 .orElseThrow(() -> new CompassException(ExceptionCode.TAG_NOT_FOUND));
 
