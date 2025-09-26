@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 
 @Slf4j
 @RestController
@@ -20,8 +21,8 @@ public class TagController {
     private final TagService tagService;
     private final AIService aiService;
     @GetMapping("/ai")
-    public ResponseEntity<List<RecommendResponseDto>> getAI() {
-        return ResponseEntity.ok().body(aiService.completion("Java"));
+    public ResponseEntity<List<RecommendResponseDto>> getAI() throws ExecutionException, InterruptedException {
+        return ResponseEntity.ok().body(aiService.completion("Java").get());
 
     }
 

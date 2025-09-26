@@ -4,17 +4,21 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.compass.controller.dto.RecommendResponseDto;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
+@Slf4j
 public class AIService {
     private final ObjectMapper om = new ObjectMapper();
     private final RestClient rs;
@@ -23,7 +27,8 @@ public class AIService {
     @Value("${openai.model}")
     private String model;
 
-    public List<RecommendResponseDto> completion(String target) {
+    @Async
+    public CompletableFuture<List<RecommendResponseDto>> completion(String target) {
         String developer = """
                 Do not include any explanations.
                 Only return a RFC8259-compliant JSON array of exactly 3 objects with fields:
@@ -45,6 +50,8 @@ public class AIService {
 
         try {
             String json = om.writeValueAsString(body);
+            log.info("AI 호출 시작...");
+            long startTime = System.currentTimeMillis();
 
             String raw = rs.post()
                     .uri("/chat/completions")
@@ -59,15 +66,17 @@ public class AIService {
             // content 추출
             JsonNode root = om.readTree(raw);
             String content = root.path("choices").path(0).path("message").path("content").asText();
-            // JSON → DTO 파싱 (혹시 텍스트 섞이면 배열만 추출해 재시도)
+            long endTime = System.currentTimeMillis();
+            log.info("AI 호출 종료. 소요 시간: {}ms", (endTime - startTime));
+
             try {
-                return om.readValue(content, new TypeReference<List<RecommendResponseDto>>() {
-                });
+                List<RecommendResponseDto> dtoList = om.readValue(content, new TypeReference<List<RecommendResponseDto>>() {});
+                return CompletableFuture.completedFuture(dtoList);
             } catch (Exception ignored) {
                 String extracted = extractFirstJsonArray(content);
                 if (extracted == null) throw new RuntimeException("No JSON array found in content");
-                return om.readValue(extracted, new TypeReference<List<RecommendResponseDto>>() {
-                });
+                List<RecommendResponseDto> dtoList = om.readValue(content, new TypeReference<List<RecommendResponseDto>>() {});
+                return CompletableFuture.completedFuture(dtoList);
             }
 
         } catch (Exception e) {

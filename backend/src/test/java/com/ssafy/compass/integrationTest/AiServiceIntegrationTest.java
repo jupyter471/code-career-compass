@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,11 +22,11 @@ public class AiServiceIntegrationTest {
     @Test
     @Tag("integration")
     @DisplayName("실제 OpenAI API를 호출하여 유효한 응답 구조를 받는다")
-    void completion_IntegrationSuccess() {
+    void completion_IntegrationSuccess() throws ExecutionException, InterruptedException {
         String target = "Java";
 
         //when
-        List<RecommendResponseDto> actualResponse = aiService.completion(target);
+        List<RecommendResponseDto> actualResponse = aiService.completion(target).get();
 
         //then
         Assertions.assertAll(
