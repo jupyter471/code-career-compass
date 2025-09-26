@@ -140,7 +140,7 @@ export default function Board() {
     if (!token) {
       // ✅ alert → warn 토스트 (네 디자인)
       toast.warn('로그인이 필요한 기능입니다', toastOpts);
-      navigate('/signin');
+      navigate('/signin', { state: { from: location } });
       return;
     }
 

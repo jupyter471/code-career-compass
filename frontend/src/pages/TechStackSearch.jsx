@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Box, VStack, HStack, Text, Heading, Center } from '@chakra-ui/react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import Dropdown from '../components/Dropdown';
@@ -12,6 +12,7 @@ import { toast } from 'react-toastify'; // ✅ 추가
 
 export default function TechStackSearch() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [selectedIndustry, setSelectedIndustry] = useState([]);
   const [selectedJob, setSelectedJob] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -31,7 +32,7 @@ export default function TechStackSearch() {
     const token = localStorage.getItem('accessToken');
     if (!token) {
       toast.warn('기술 스택 검색을 이용하려면 로그인이 필요합니다.', toastOpts);
-      navigate('/signin');
+      navigate('/signin', { state: { from: location } });
       return;
     }
   }, [navigate]);
@@ -189,7 +190,10 @@ export default function TechStackSearch() {
       const response = await api.post('/dashboards', payload);
 
       console.log('대시보드 추가 성공:', response.data);
-      toast.success(`${selectedTechStacks.length}개의 기술 스택이 대시보드에 추가되었습니다!`, toastOpts);
+      toast.success(
+        `${selectedTechStacks.length}개의 기술 스택이 대시보드에 추가되었습니다!`,
+        toastOpts,
+      );
 
       // Board 페이지로 이동 (새로고침하여 최신 데이터 로드)
       navigate('/board');
@@ -201,7 +205,7 @@ export default function TechStackSearch() {
         console.log('인증이 만료되었습니다. 로그인 페이지로 이동합니다.');
         localStorage.removeItem('accessToken');
         toast.info('세션이 만료되었습니다. 다시 로그인해주세요.', toastOpts);
-        navigate('/signin');
+        navigate('/signin', { state: { from: location } });
         return;
       }
 

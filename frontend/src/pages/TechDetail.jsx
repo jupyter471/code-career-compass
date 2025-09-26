@@ -1,15 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  Box,
-  VStack,
-  HStack,
-  Text,
-  Heading,
-  SimpleGrid,
-  Button,
-  Icon,
-} from '@chakra-ui/react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Box, VStack, HStack, Text, Heading, SimpleGrid, Button, Icon } from '@chakra-ui/react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import Card from '../components/Card';
 import axios from '../api/axios';
 import Loader from '../components/Loader'; // Loader 컴포넌트 import
@@ -172,6 +163,7 @@ const renderFormattedText = (lines) => {
 export default function TechDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [techData, setTechData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -180,7 +172,7 @@ export default function TechDetail() {
       setIsLoading(true);
       const token = localStorage.getItem('accessToken');
       if (!token) {
-        navigate('/signin');
+        navigate('/signin', { state: { from: location } });
         return;
       }
       const tagsResponse = await axios.get('/dashboards/my');
@@ -217,7 +209,7 @@ export default function TechDetail() {
       console.error('기술 스택 데이터를 가져오는데 실패했습니다:', error);
       if (error.response?.status === 401) {
         localStorage.removeItem('accessToken');
-        navigate('/signin');
+        navigate('/signin', { state: { from: location } });
         return;
       }
       setTechData({
@@ -527,7 +519,6 @@ export default function TechDetail() {
                   transform: 'translateY(-2px)',
                 }}
               >
-                
                 <VStack align="flex-start" spacing={0}>
                   <Icon as={FaLanguage} boxSize={6} color="primary.500" />
                   <Text fontWeight="600" color="primary.800">
