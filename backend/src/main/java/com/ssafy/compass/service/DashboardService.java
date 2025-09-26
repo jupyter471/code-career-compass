@@ -33,7 +33,6 @@ public class DashboardService {
     private final AIService aiService;
     private static final int START_YEAR = 2020;
     private static final int END_YEAR = 2025;
-    //TODO 대시보드 생성
 
     public List<DashboardCreateResponse> createDashboard(long memberId, List<String> tags) {
         Member member = memberRepository.findById(memberId)
@@ -100,7 +99,10 @@ public class DashboardService {
     }
 
     private Answer getTopAnswer(Post post) {
-        return answerRepository.findById(post.getAcceptedAnswerId()).orElseThrow(null);
+        if (post.getAcceptedAnswerId() == null) {
+            return null;
+        }
+        return answerRepository.findById(post.getAcceptedAnswerId()).orElse(null);
     }
 
 }
