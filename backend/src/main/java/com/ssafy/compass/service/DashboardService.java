@@ -8,15 +8,19 @@ import com.ssafy.compass.global.exception.CompassException;
 import com.ssafy.compass.global.exception.ExceptionCode;
 import com.ssafy.compass.repository.*;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 @Transactional
+@Slf4j
 @RequiredArgsConstructor
 public class DashboardService {
     private final MemberRepository memberRepository;
@@ -29,7 +33,6 @@ public class DashboardService {
     private final AIService aiService;
     private static final int START_YEAR = 2020;
     private static final int END_YEAR = 2025;
-    //TODO 대시보드 생성
 
     public List<DashboardCreateResponse> createDashboard(long memberId, List<String> tags) {
         Member member = memberRepository.findById(memberId)
@@ -48,32 +51,44 @@ public class DashboardService {
         memberTagRepository.saveAll(memberTags);
         return responses;
     }
-    //TODO 대시보드 삭제
-
     @Transactional
+    @Cacheable(value = "dashboard", key = "#tagId")
     public DashboardResponse getDashboard(long tagId) {
-        //2020 ~ 2025
+        log.info("캐시되지 않은 태그 조회 : {}", tagId);
         Tag tag = tagRepository.findById(tagId)
                 .orElseThrow(() -> new CompassException(ExceptionCode.TAG_NOT_FOUND));
 
-        List<DashboardResponse.InterestTrend> trends = getInterestTrends(tag.getId());
+        //별도의 쓰레드로 작업 실행
+        CompletableFuture<List<DashboardResponse.InterestTrend>> trendsFuture = getInterestTrends(tag.getId());
+        CompletableFuture<List<RecommendResponseDto>> footPrintFuture = aiService.completion(tag.getName());
+
+        CompletableFuture.allOf(trendsFuture, footPrintFuture).join();
+
         Post topPost = getTopPost(tag.getId());
         Answer topAnswer = getTopAnswer(topPost);
 
-        //TODO 발자취
-        List<RecommendResponseDto> responseDtos = aiService.completion(tag.getName());
-        List<String> footPrint = responseDtos.stream()
-                .map(dto -> dto.name())
-                .toList();
-        return DashboardResponse.of(trends, footPrint, topPost, topAnswer);
-
+        try {
+            List<DashboardResponse.InterestTrend> trends = trendsFuture.get();
+            List<String> footPrint = footPrintFuture.get().stream()
+                    .map(dto -> dto.name())
+                    .toList();
+            return DashboardResponse.of(trends, footPrint, topPost, topAnswer);
+        } catch (Exception e) {
+            throw new RuntimeException("비동기 작업 처리 중 오류 발생", e);
+        }
     }
 
-    public List<DashboardResponse.InterestTrend> getInterestTrends(Long tagId) {
-        return tagDateRepository.findYearCounts(tagId, START_YEAR, END_YEAR)
+    public CompletableFuture<List<DashboardResponse.InterestTrend>> getInterestTrends(Long tagId) {
+        log.info("trend 조회 시작");
+        long startTime = System.currentTimeMillis();
+        var result = tagDateRepository.findYearCounts(tagId, START_YEAR, END_YEAR)
                 .stream()
                 .map(p -> new DashboardResponse.InterestTrend(p.getYear(), p.getPostCount()))
                 .toList();
+
+        long endTime = System.currentTimeMillis();
+        log.info("소요 시간: {}ms", (endTime - startTime));
+        return CompletableFuture.completedFuture(result);
     }
 
     private Post getTopPost(Long tagId) {
@@ -84,7 +99,10 @@ public class DashboardService {
     }
 
     private Answer getTopAnswer(Post post) {
-        return answerRepository.findById(post.getAcceptedAnswerId()).orElseThrow(null);
+        if (post.getAcceptedAnswerId() == null) {
+            return null;
+        }
+        return answerRepository.findById(post.getAcceptedAnswerId()).orElse(null);
     }
 
 }
