@@ -44,14 +44,24 @@ function Signup() {
         password: formData.password,
         email: formData.email,
       };
-      await axios.post('/members/register', payload);
+      const res = await axios.post('/members/register', payload);
+      console.log('=== 회원가입 API 응답 ===');
+      console.log('회원가입 응답:', res.data);
 
       // 회원가입 시 닉네임을 localStorage에 임시 저장
       const tempUserInfo = {
         nickname: formData.nickname,
       };
       localStorage.setItem('tempUserInfo', JSON.stringify(tempUserInfo));
-      console.log('회원가입 시 저장된 닉네임:', formData.nickname); // 디버깅용
+      console.log('회원가입 시 저장된 닉네임:', formData.nickname);
+      console.log('임시 저장된 정보:', tempUserInfo);
+
+      // 추가: userInfo도 바로 설정 (API가 닉네임을 반환하지 않는 경우 대비)
+      const userInfo = {
+        nickname: formData.nickname,
+      };
+      localStorage.setItem('userInfo', JSON.stringify(userInfo));
+      console.log('userInfo도 바로 설정:', userInfo);
 
       setSuccess(true);
 

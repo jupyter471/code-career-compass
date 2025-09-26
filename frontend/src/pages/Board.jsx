@@ -28,24 +28,55 @@ export default function Board() {
   // 사용자 정보 가져오기
   const fetchUserInfo = async () => {
     try {
-      // TODO: 실제 사용자 정보 API 엔드포인트로 변경 필요
-      // const response = await axios.get('/members/me');
-      // setUserInfo({ nickname: response.data.nickname });
-
       // localStorage에서 사용자 정보 가져오기
       const savedUserInfo = localStorage.getItem('userInfo');
-      if (savedUserInfo) {
-        const parsedUserInfo = JSON.parse(savedUserInfo);
-        console.log('저장된 사용자 정보:', parsedUserInfo); // 디버깅용
+      const tempUserInfo = localStorage.getItem('tempUserInfo');
+      const accessToken = localStorage.getItem('accessToken');
 
-        // 닉네임이 있으면 사용, 없으면 기본값 사용
-        const displayName = parsedUserInfo.nickname || '사용자';
-        setUserInfo({ nickname: displayName });
+      console.log('=== Board 페이지 닉네임 디버깅 ===');
+      console.log('저장된 사용자 정보:', savedUserInfo);
+      console.log('임시 사용자 정보:', tempUserInfo);
+      console.log('액세스 토큰:', accessToken ? '존재함' : '없음');
+
+      let displayName = '사용자'; // 기본값
+
+      // 우선순위: tempUserInfo > userInfo > 기본값
+      if (tempUserInfo) {
+        try {
+          const tempInfo = JSON.parse(tempUserInfo);
+          displayName = tempInfo.nickname || displayName;
+          console.log('임시 정보에서 닉네임 사용:', displayName);
+        } catch (error) {
+          console.error('tempUserInfo 파싱 오류:', error);
+        }
+      } else if (savedUserInfo) {
+        try {
+          const parsedUserInfo = JSON.parse(savedUserInfo);
+          displayName = parsedUserInfo.nickname || displayName;
+          console.log('저장된 정보에서 닉네임 사용:', displayName);
+          console.log('파싱된 사용자 정보:', parsedUserInfo);
+        } catch (error) {
+          console.error('savedUserInfo 파싱 오류:', error);
+        }
       } else {
-        // localStorage에 정보가 없으면 기본값 사용
-        console.log('localStorage에 사용자 정보가 없습니다.'); // 디버깅용
-        setUserInfo({ nickname: '사용자' });
+        console.log('localStorage에 사용자 정보가 없습니다.');
       }
+
+      // 토큰이 있는 경우 실제 API로 사용자 정보 가져오기 시도
+      const token = localStorage.getItem('accessToken');
+      if (token && !displayName) {
+        try {
+          // TODO: 실제 사용자 정보 API 엔드포인트로 변경 필요
+          // const response = await axios.get('/members/me');
+          // displayName = response.data.nickname || displayName;
+        } catch (apiError) {
+          console.log('API에서 사용자 정보를 가져오지 못했습니다:', apiError);
+        }
+      }
+
+      setUserInfo({ nickname: displayName });
+      console.log('최종 설정된 닉네임:', displayName);
+      console.log('setUserInfo 호출 완료, 상태 업데이트 예정');
     } catch (error) {
       console.error('사용자 정보를 가져오는데 실패했습니다:', error);
       toast.error('사용자 정보를 불러오지 못했습니다.', toastOpts);
@@ -188,7 +219,11 @@ export default function Board() {
           {/* 헤더 */}
           <Box>
             <Heading fontSize="2xl" fontWeight="700" textAlign="center" mb={4}>
-              {isLoggedIn ? `${userInfo.nickname}님의 기술 대시보드` : '기술 대시보드'}
+              {(() => {
+                console.log('렌더링 시 userInfo:', userInfo);
+                console.log('렌더링 시 isLoggedIn:', isLoggedIn);
+                return isLoggedIn ? `${userInfo.nickname}님의 기술 대시보드` : '기술 대시보드';
+              })()}
             </Heading>
             <VStack spacing={2} align="center" mb={-2}>
               <Text fontSize="xl" color="gray.600" fontWeight="500">
@@ -275,7 +310,11 @@ export default function Board() {
         {/* 헤더 */}
         <Box>
           <Heading size="2xl" fontWeight="700" textAlign="center" mb={4}>
-            {isLoggedIn ? `${userInfo.nickname}님의 기술 대시보드` : '기술 대시보드'}
+            {(() => {
+              console.log('기술스택 있는 경우 - 렌더링 시 userInfo:', userInfo);
+              console.log('기술스택 있는 경우 - 렌더링 시 isLoggedIn:', isLoggedIn);
+              return isLoggedIn ? `${userInfo.nickname}님의 기술 대시보드` : '기술 대시보드';
+            })()}
           </Heading>
           <VStack spacing={3} align="center">
             <Text fontSize="xl" color="gray.600" fontWeight="500" mb={-2}>

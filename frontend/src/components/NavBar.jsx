@@ -5,7 +5,6 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import logoDark from '../assets/logo.png'; // 다크 로고
 import logoLight from '../assets/logo-white.png'; // 화이트 로고
 
-
 // 사용법:
 // <NavBar />                        -> 기존 자동 전환(홈+비스크롤에서만 화이트)
 // <NavBar forceInverted />          -> 어떤 페이지든 항상 화이트 네비
@@ -30,17 +29,15 @@ export default function NavBar({ forceInverted = false }) {
 
   // 로그아웃 함수
   const handleLogout = () => {
-    // localStorage에서 토큰과 사용자 정보 제거
+    // localStorage에서 토큰만 제거 (사용자 정보는 유지)
     localStorage.removeItem('accessToken');
-    localStorage.removeItem('userInfo');
+    // userInfo는 유지하여 재로그인 시 닉네임 정보 보존
 
     // 상태 초기화
     setIsLoggedIn(false);
 
     // 홈페이지로 이동
     navigate('/');
-
-
   };
 
   return (

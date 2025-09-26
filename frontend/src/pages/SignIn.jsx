@@ -44,29 +44,64 @@ function SignIn() {
         password: formData.password,
       };
       const res = await axios.post('/members/login', payload);
-      console.log('로그인 API 응답 전체:', res.data); // 디버깅용
-      console.log('응답에서 nickname 필드:', res.data.nickname); // 디버깅용
-      console.log('응답에서 name 필드:', res.data.name); // 디버깅용
+      console.log('=== API 응답 전체 데이터 ===');
+      console.log('전체 응답:', res.data);
+      console.log('응답 키들:', Object.keys(res.data));
+      console.log('nickname 필드:', res.data.nickname);
+      console.log('name 필드:', res.data.name);
+      console.log('accessToken 필드:', res.data.accessToken);
 
       const { accessToken, nickname, name } = res.data;
 
       if (accessToken) {
         localStorage.setItem('accessToken', accessToken);
 
-        // 임시 저장된 닉네임 확인 (회원가입 시 저장된 닉네임 우선 사용)
+        // 기존 사용자 정보 확인 (재로그인 시 닉네임 보존)
+        const existingUserInfo = localStorage.getItem('userInfo');
         const tempUserInfo = localStorage.getItem('tempUserInfo');
-        console.log('임시 저장된 사용자 정보:', tempUserInfo); // 디버깅용
+
+        console.log('=== SignIn 페이지 닉네임 디버깅 ===');
+        console.log('API 응답 - nickname:', nickname);
+        console.log('API 응답 - name:', name);
+        console.log('기존 사용자 정보:', existingUserInfo);
+        console.log('임시 저장된 사용자 정보:', tempUserInfo);
+        console.log('이메일 앞부분:', formData.email.split('@')[0]);
 
         let finalNickname = nickname || name || formData.email.split('@')[0];
+        console.log('초기 닉네임:', finalNickname);
 
-        if (tempUserInfo) {
-          const tempInfo = JSON.parse(tempUserInfo);
-          console.log('파싱된 임시 정보:', tempInfo); // 디버깅용
-          finalNickname = tempInfo.nickname || finalNickname;
-          console.log('최종 선택된 닉네임:', finalNickname); // 디버깅용
-          // 임시 정보 사용 후 삭제
-          localStorage.removeItem('tempUserInfo');
+        // 우선순위: 기존 userInfo > tempUserInfo > API 응답 > 이메일 앞부분
+        if (existingUserInfo) {
+          try {
+            const existingInfo = JSON.parse(existingUserInfo);
+            console.log('파싱된 기존 정보:', existingInfo);
+            if (existingInfo.nickname && existingInfo.nickname !== formData.email.split('@')[0]) {
+              finalNickname = existingInfo.nickname;
+              console.log('기존 닉네임 사용:', finalNickname);
+            }
+          } catch (error) {
+            console.error('기존 사용자 정보 파싱 오류:', error);
+          }
+        } else if (tempUserInfo) {
+          try {
+            const tempInfo = JSON.parse(tempUserInfo);
+            console.log('파싱된 임시 정보:', tempInfo);
+            finalNickname = tempInfo.nickname || finalNickname;
+            console.log('임시 정보에서 닉네임 사용:', finalNickname);
+            // 임시 정보 사용 후 삭제
+            localStorage.removeItem('tempUserInfo');
+          } catch (error) {
+            console.error('임시 사용자 정보 파싱 오류:', error);
+          }
         }
+
+        // 닉네임이 여전히 이메일 앞부분인 경우 API 응답 확인
+        if (finalNickname === formData.email.split('@')[0] && (nickname || name)) {
+          finalNickname = nickname || name;
+          console.log('API에서 받은 닉네임으로 변경:', finalNickname);
+        }
+
+        console.log('최종 선택된 닉네임:', finalNickname);
 
         // 사용자 정보 저장
         const userInfo = {
