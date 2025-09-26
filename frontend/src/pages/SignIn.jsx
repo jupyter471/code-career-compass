@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from '../api/axios';
 import { Box, Text, VStack, HStack, Link, Image } from '@chakra-ui/react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import AuthInput from '../components/AuthInput';
 import Button from '../components/Button';
 import backgroundImage from '../assets/background.png';
@@ -10,6 +10,7 @@ import { toast } from 'react-toastify'; // ✅ 추가: toast 사용
 
 function SignIn() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -80,7 +81,9 @@ function SignIn() {
         // ✅ alert → toast.success
         toast.success('로그인 성공!', toastOpts);
 
-        navigate('/'); // home.jsx로 이동
+        // 이전 페이지로 이동 (없으면 메인 페이지로)
+        const from = location.state?.from?.pathname || '/';
+        navigate(from, { replace: true });
       } else {
         setError('로그인에 실패했습니다.');
         // ✅ 실패 토스트
