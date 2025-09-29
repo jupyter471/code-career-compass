@@ -91,7 +91,7 @@ Jenkins 및 Argo CD 파이프라인에서 사용하는 Credential 정보입니�
 | **Stack Overflow Dump** | 기술 트렌드 및 연관 스택 분석을 위한 원본 데이터 | https://archive.org/details/stackexchange | - | - | Posts, Comments, Votes, Tags 등의 XML 파일 사용 |
 
 ## 3. DB 덤프 파일 최신본
-*   **DB 덤프 파일**: (이곳에 최신 DB 덤프 파일의 위치나 다운로드 링크를 기재합니다.)
+*   **DB 덤프 파일**: None
 
 ## 4. 시연 시나리오
 애플리케이션 기능 및 관련 컴포넌트 정리
