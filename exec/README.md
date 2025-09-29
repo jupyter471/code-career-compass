@@ -1,4 +1,4 @@
-# **포팅 매뉴얼: Code Career Compass**
+# **포팅 매뉴얼: CCC(Code Career Compass)**
 
 ## 1. GitLab 소스 클론 이후 빌드 및 배포 문서
 이 문서는 새로운 담당자가 Code Career Compass 프로젝트 소스 코드를 내려받아 로컬 또는 서버 환경에 빌드하고 배포하는 전체 과정을 안내합니다.
