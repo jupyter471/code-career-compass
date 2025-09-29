@@ -45,9 +45,6 @@ function SignIn() {
         password: formData.password,
       };
       const res = await axios.post('/members/login', payload);
-      console.log('로그인 API 응답 전체:', res.data); // 디버깅용
-      console.log('응답에서 nickname 필드:', res.data.nickname); // 디버깅용
-      console.log('응답에서 name 필드:', res.data.name); // 디버깅용
 
       const { accessToken, nickname, name } = res.data;
 
@@ -56,15 +53,12 @@ function SignIn() {
 
         // 임시 저장된 닉네임 확인 (회원가입 시 저장된 닉네임 우선 사용)
         const tempUserInfo = localStorage.getItem('tempUserInfo');
-        console.log('임시 저장된 사용자 정보:', tempUserInfo); // 디버깅용
 
         let finalNickname = nickname || name || formData.email.split('@')[0];
 
         if (tempUserInfo) {
           const tempInfo = JSON.parse(tempUserInfo);
-          console.log('파싱된 임시 정보:', tempInfo); // 디버깅용
           finalNickname = tempInfo.nickname || finalNickname;
-          console.log('최종 선택된 닉네임:', finalNickname); // 디버깅용
           // 임시 정보 사용 후 삭제
           localStorage.removeItem('tempUserInfo');
         }
@@ -73,12 +67,10 @@ function SignIn() {
         const userInfo = {
           nickname: finalNickname,
         };
-        console.log('저장할 사용자 정보:', userInfo); // 디버깅용
         localStorage.setItem('userInfo', JSON.stringify(userInfo));
 
         setSuccess(true);
 
-        // ✅ alert → toast.success
         toast.success('로그인 성공!', toastOpts);
 
         // 이전 페이지로 이동 (없으면 메인 페이지로)
