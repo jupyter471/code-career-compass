@@ -26,7 +26,7 @@
 | | Jenkins | 최신 버전 | CI/CD 파이프라인 실행 |
 | | Docker | 최신 버전 | 애플리케이션 컨테이너화 |
 | | Harbor | - | Docker 이미지 레지스트리 |
-| | Kubernetes (K8s) | - | 컨테이너 오케스트레이션 |
+| | Kubernetes (K3s) | - | 컨테이너 오케스트레이션 |
 | | Argo CD | - | GitOps 기반 지속적 배포 |
 | | Hadoop (HDFS) | 3.1.3 | 대용량 데이터(Stack Overflow 덤프) 저장 |
 | | AWS EC2 | - | 애플리케이션 및 데이터 서비스 호스팅 |
