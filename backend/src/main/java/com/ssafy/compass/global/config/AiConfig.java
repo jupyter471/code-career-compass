@@ -22,7 +22,7 @@ public class AiConfig {
 
         return RestClient.builder()
                 .requestFactory(new JdkClientHttpRequestFactory(jdk))
-                .baseUrl("https://gms.ssafy.io/gmsapi/api.openai.com/v1")
+                .baseUrl("${base-url}")
                 .defaultHeader("Authorization", "Bearer " + apiKey)
                 .defaultHeader("Content-Type", "application/json")
                 .defaultHeader("Accept", "application/json")
