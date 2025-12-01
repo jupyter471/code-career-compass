@@ -28,7 +28,7 @@ public class SwaggerConfig {
 
     private Info apiInfo() {
         return new Info()
-                .title("Mini-choco REST API Specifications")
+                .title("Code Career Compass REST API Specifications")
                 .description("Specification")
                 .version("1.0.0");
     }
